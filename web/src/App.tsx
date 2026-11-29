@@ -170,10 +170,11 @@ export function App() {
       {/* Main Workspace Section placed BEHIND the Black Shade, revealed as shade moves upward */}
       <main
         style={{
+          paddingTop: `${COLLAPSE_SCROLL + NAV_HEIGHT + 28}px`,
           opacity: Math.min(1, Math.max(0, (progress - 0.15) / 0.85)),
           pointerEvents: progress < 0.35 ? 'none' : 'auto',
         }}
-        className="relative z-10 px-4 pt-28 pb-28 sm:px-8 md:pt-28 md:pb-20"
+        className="relative z-10 px-4 pb-28 sm:px-8 md:pb-20"
       >
         <div className="mx-auto max-w-6xl">
           {activeTab === 'encrypt' && <EncryptView />}
