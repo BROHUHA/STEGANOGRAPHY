@@ -1,6 +1,7 @@
-import { Check, Copy, Download, Eye, EyeOff, FileDown, Unlock } from 'lucide-react';
+import { Check, Copy, Download, Eye, EyeOff, Unlock } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { DropZone } from '../components/DropZone';
+import { FilePreview } from '../components/FilePreview';
 import { GuideButton } from '../components/GuideModal';
 import { decryptMessage } from '../lib/crypto';
 import { tryParseFilePayload, type DecodedFilePayload } from '../lib/filePayload';
@@ -209,18 +210,18 @@ export function DecryptView() {
           </div>
 
           {decodedFile ? (
-            <div className="flex min-h-[240px] flex-1 flex-col items-center justify-center gap-4 rounded-xl border border-neutral-800 bg-neutral-950 p-6 text-center">
-              <FileDown className="h-8 w-8 text-[#B8FF00]" />
-              <div>
-                <p className="text-sm font-semibold text-white">{decodedFile.name}</p>
-                <p className="mt-1 font-mono text-xs text-neutral-400">
-                  {(decodedFile.size / 1024).toFixed(1)} KB • {decodedFile.type}
-                </p>
-              </div>
+            <div className="flex min-h-[240px] flex-1 flex-col justify-between gap-4 rounded-xl border border-neutral-800 bg-neutral-950 p-4">
+              <FilePreview
+                name={decodedFile.name}
+                type={decodedFile.type}
+                size={decodedFile.size}
+                url={decodedFile.url}
+                blob={decodedFile.blob}
+              />
               <a
                 href={decodedFile.url}
                 download={decodedFile.name}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#B8FF00] px-5 py-2 text-xs font-bold tracking-wider text-black uppercase transition hover:brightness-95"
+                className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full bg-[#B8FF00] px-5 py-2 text-xs font-bold tracking-wider text-black uppercase transition hover:brightness-95"
               >
                 <Download className="h-4 w-4" />
                 Download Hidden File

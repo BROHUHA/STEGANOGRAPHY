@@ -212,6 +212,8 @@ export async function encodeAudioMessage(
   }
 }
 
+const DELIMITER_CODES = [60, 60, 60, 69, 78, 68, 62, 62, 62]; // "<<<END>>>"
+
 export async function decodeAudioMessage(file: File): Promise<AudioDecodeResult> {
   try {
     const buffer = await file.arrayBuffer();
@@ -226,21 +228,35 @@ export async function decodeAudioMessage(file: File): Promise<AudioDecodeResult>
     const { samples } = parsed;
     let currentByte = 0;
     let bitCount = 0;
-    let message = '';
+    const out: number[] = [];
+    let matchIdx = 0;
+    const YIELD_EVERY = 400_000;
 
     for (let i = 0; i < samples.length; i++) {
+      if (i > 0 && i % YIELD_EVERY === 0) {
+        await new Promise((r) => setTimeout(r, 0));
+      }
+
       currentByte = (currentByte << 1) | (samples[i] & 1);
       bitCount++;
       if (bitCount === 8) {
-        message += String.fromCharCode(currentByte);
+        out.push(currentByte);
+        if (currentByte === DELIMITER_CODES[matchIdx]) {
+          matchIdx++;
+          if (matchIdx === DELIMITER_CODES.length) {
+            const msgBytes = out.slice(0, -DELIMITER_CODES.length);
+            let message = '';
+            const CHUNK = 0x8000;
+            for (let k = 0; k < msgBytes.length; k += CHUNK) {
+              message += String.fromCharCode(...msgBytes.slice(k, k + CHUNK));
+            }
+            return { success: true, message };
+          }
+        } else {
+          matchIdx = currentByte === DELIMITER_CODES[0] ? 1 : 0;
+        }
         currentByte = 0;
         bitCount = 0;
-        if (message.endsWith(DELIMITER)) {
-          return {
-            success: true,
-            message: message.slice(0, -DELIMITER.length),
-          };
-        }
       }
     }
 

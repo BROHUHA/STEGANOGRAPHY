@@ -1,8 +1,9 @@
 import JSZip from 'jszip';
-import { Archive, CheckCircle2, FolderPlus, Loader2, Trash2, XCircle } from 'lucide-react';
+import { Archive, CheckCircle2, FolderPlus, Loader2, Share2, Trash2, XCircle } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { encryptMessage } from '../lib/crypto';
 import { GuideButton } from '../components/GuideModal';
+import { shareAsDocument } from '../lib/shareFile';
 import { encodeMessage, type StegoMethod } from '../lib/steganography';
 
 interface BatchItem {
@@ -18,14 +19,14 @@ export function BatchView() {
   const [password, setPassword] = useState('');
   const [method, setMethod] = useState<StegoMethod>('LSB');
   const [running, setRunning] = useState(false);
-  const [zipUrl, setZipUrl] = useState<string | null>(null);
+  const [zipResult, setZipResult] = useState<{ blob: Blob; url: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const addFiles = (list: FileList | null) => {
     if (!list) return;
     const next = Array.from(list).map((file) => ({ file, status: 'pending' as const }));
     setItems((prev) => [...prev, ...next]);
-    setZipUrl(null);
+    setZipResult(null);
   };
 
   const handleRunBatch = async () => {
@@ -35,7 +36,7 @@ export function BatchView() {
 
     setRunning(true);
     setError(null);
-    setZipUrl(null);
+    setZipResult(null);
 
     const zip = new JSZip();
 
@@ -72,7 +73,7 @@ export function BatchView() {
     }
 
     const zipBlob = await zip.generateAsync({ type: 'blob' });
-    setZipUrl(URL.createObjectURL(zipBlob));
+    setZipResult({ blob: zipBlob, url: URL.createObjectURL(zipBlob) });
     setRunning(false);
   };
 
@@ -120,7 +121,7 @@ export function BatchView() {
                   type="button"
                   onClick={() => {
                     setItems([]);
-                    setZipUrl(null);
+                    setZipResult(null);
                   }}
                   className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium text-rose-400 hover:bg-rose-500/10"
                 >
@@ -190,7 +191,7 @@ export function BatchView() {
               value={message}
               onChange={(e) => {
                 setMessage(e.target.value);
-                setZipUrl(null);
+                setZipResult(null);
               }}
               placeholder="Secret message for all queued images..."
               className="w-full resize-none rounded-xl border border-neutral-800 bg-neutral-950 p-3.5 text-sm text-white placeholder-neutral-500 outline-none focus:border-[#B8FF00]"
@@ -207,7 +208,7 @@ export function BatchView() {
                 value={password}
                 onChange={(e) => {
                   setPassword(e.target.value);
-                  setZipUrl(null);
+                  setZipResult(null);
                 }}
                 placeholder="Min 4 chars"
                 className="min-h-[40px] w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-white placeholder-neutral-500 outline-none focus:border-[#B8FF00]"
@@ -221,7 +222,7 @@ export function BatchView() {
                 value={method}
                 onChange={(e) => {
                   setMethod(e.target.value as StegoMethod);
-                  setZipUrl(null);
+                  setZipResult(null);
                 }}
                 className="min-h-[40px] w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-white outline-none focus:border-[#B8FF00]"
               >
@@ -238,15 +239,25 @@ export function BatchView() {
             </div>
           )}
 
-          {zipUrl ? (
-            <a
-              href={zipUrl}
-              download="stegnogram_batch.zip"
-              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border-2 border-black bg-[#B8FF00] px-6 py-3 text-sm font-bold tracking-wider text-black uppercase shadow-lg transition hover:bg-black hover:text-[#B8FF00]"
-            >
-              <Archive className="h-4 w-4" />
-              Download ZIP Archive
-            </a>
+          {zipResult ? (
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <a
+                href={zipResult.url}
+                download="stegnogram_batch.zip"
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border-2 border-black bg-[#B8FF00] px-5 py-3 text-xs font-bold tracking-wider text-black uppercase shadow-lg transition hover:bg-black hover:text-[#B8FF00] sm:text-sm"
+              >
+                <Archive className="h-4 w-4 shrink-0" />
+                Download ZIP
+              </a>
+              <button
+                type="button"
+                onClick={() => shareAsDocument(zipResult.blob, 'stegnogram_batch.zip')}
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-black px-5 py-3 text-xs font-semibold tracking-wider text-[#B8FF00] uppercase shadow-lg transition hover:bg-neutral-900 sm:text-sm"
+              >
+                <Share2 className="h-4 w-4 shrink-0" />
+                Share as Document
+              </button>
+            </div>
           ) : (
             <button
               type="button"
