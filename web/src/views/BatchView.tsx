@@ -188,7 +188,10 @@ export function BatchView() {
             <textarea
               rows={4}
               value={message}
-              onChange={(e) => setMessage(e.target.value)}
+              onChange={(e) => {
+                setMessage(e.target.value);
+                setZipUrl(null);
+              }}
               placeholder="Secret message for all queued images..."
               className="w-full resize-none rounded-xl border border-neutral-800 bg-neutral-950 p-3.5 text-sm text-white placeholder-neutral-500 outline-none focus:border-[#B8FF00]"
             />
@@ -202,7 +205,10 @@ export function BatchView() {
               <input
                 type="password"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setZipUrl(null);
+                }}
                 placeholder="Min 4 chars"
                 className="min-h-[40px] w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-white placeholder-neutral-500 outline-none focus:border-[#B8FF00]"
               />
@@ -213,7 +219,10 @@ export function BatchView() {
               </label>
               <select
                 value={method}
-                onChange={(e) => setMethod(e.target.value as StegoMethod)}
+                onChange={(e) => {
+                  setMethod(e.target.value as StegoMethod);
+                  setZipUrl(null);
+                }}
                 className="min-h-[40px] w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-white outline-none focus:border-[#B8FF00]"
               >
                 <option value="LSB">LSB Standard</option>
@@ -229,25 +238,25 @@ export function BatchView() {
             </div>
           )}
 
-          <button
-            type="button"
-            disabled={running}
-            onClick={handleRunBatch}
-            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-black px-6 py-3 text-sm font-semibold tracking-wider text-[#B8FF00] uppercase shadow-lg transition hover:bg-neutral-900 disabled:opacity-50"
-          >
-            {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4" />}
-            {running ? 'Processing Batch...' : 'Process All & Build ZIP'}
-          </button>
-
-          {zipUrl && (
+          {zipUrl ? (
             <a
               href={zipUrl}
               download="stegnogram_batch.zip"
-              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border-2 border-black bg-[#B8FF00] px-6 py-3 text-sm font-bold tracking-wider text-black uppercase transition hover:bg-black hover:text-[#B8FF00]"
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border-2 border-black bg-[#B8FF00] px-6 py-3 text-sm font-bold tracking-wider text-black uppercase shadow-lg transition hover:bg-black hover:text-[#B8FF00]"
             >
               <Archive className="h-4 w-4" />
               Download ZIP Archive
             </a>
+          ) : (
+            <button
+              type="button"
+              disabled={running}
+              onClick={handleRunBatch}
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-black px-6 py-3 text-sm font-semibold tracking-wider text-[#B8FF00] uppercase shadow-lg transition hover:bg-neutral-900 disabled:opacity-50"
+            >
+              {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4" />}
+              {running ? 'Processing Batch...' : 'Process All & Build ZIP'}
+            </button>
           )}
         </div>
       </div>

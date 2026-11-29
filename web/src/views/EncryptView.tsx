@@ -94,29 +94,29 @@ export function EncryptView() {
         </div>
         <GuideButton
           code="01"
-          title="Encrypt & Embed"
+          title="Encrypt & Transmit Safely"
           summary="Everything runs locally in your browser—no image or password ever leaves your device."
           steps={[
             {
               step: 'STEP 01',
-              title: 'Password Encryption',
+              title: 'Encrypt & Embed Locally',
               detail:
-                'Your text is encrypted with AES-128-CBC + HMAC-SHA256 using a key derived via PBKDF2-SHA256 (100,000 iterations) and a random 16-byte salt.',
+                'Your text is encrypted with AES-128-CBC + PBKDF2-SHA256 (100,000 iterations) and embedded into the image pixels as a lossless PNG.',
             },
             {
               step: 'STEP 02',
-              title: 'Pixel Bit Embedding',
+              title: 'Transmitting Across Devices (Safe)',
               detail:
-                'The encrypted payload + delimiter is converted to binary and hidden inside the RGB pixel channels using LSB, LSB Matching, or PVD.',
+                'Send the downloaded PNG via AirDrop, Nearby Share, Google Drive, iCloud, Email, or USB—these keep the file 100% uncompressed.',
             },
             {
               step: 'STEP 03',
-              title: 'Lossless PNG Export',
+              title: 'WhatsApp & Telegram Rule',
               detail:
-                'The modified pixels are exported as an uncompressed lossless PNG so every hidden bit stays intact.',
+                'Always attach as a Document / File (never as a Photo/Gallery image), otherwise chat compression re-encodes the pixels and erases the hidden message.',
             },
           ]}
-          note="Tip: When sharing on WhatsApp or Telegram, send the PNG as a Document/File—normal photo compression destroys hidden bits."
+          note="Avoid screenshots, Instagram, X, or photo-editing apps before decrypting—any lossy re-save destroys the LSB payload."
         />
       </div>
 
@@ -146,7 +146,10 @@ export function EncryptView() {
                   <button
                     key={algo.id}
                     type="button"
-                    onClick={() => setMethod(algo.id)}
+                    onClick={() => {
+                      setMethod(algo.id);
+                      setResult(null);
+                    }}
                     className={`rounded-xl border p-3 text-left transition ${
                       active
                         ? 'border-[#B8FF00] bg-[#B8FF00] text-black'
@@ -190,7 +193,10 @@ export function EncryptView() {
             <textarea
               rows={5}
               value={message}
-              onChange={(e) => setMessage(e.target.value)}
+              onChange={(e) => {
+                setMessage(e.target.value);
+                setResult(null);
+              }}
               placeholder="Enter confidential payload..."
               className="w-full resize-none rounded-xl border border-neutral-800 bg-neutral-950 p-3.5 text-sm text-white placeholder-neutral-500 outline-none transition focus:border-[#B8FF00]"
             />
@@ -217,7 +223,10 @@ export function EncryptView() {
               <input
                 type={showPass ? 'text' : 'password'}
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setResult(null);
+                }}
                 placeholder="Minimum 4 characters"
                 className="min-h-[44px] w-full rounded-xl border border-neutral-800 bg-neutral-950 py-2.5 pr-10 pl-3.5 text-sm text-white placeholder-neutral-500 outline-none transition focus:border-[#B8FF00]"
               />
@@ -244,42 +253,37 @@ export function EncryptView() {
             </div>
           )}
 
-          <button
-            type="button"
-            disabled={loading}
-            onClick={handleEncrypt}
-            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-black px-6 py-3 text-sm font-semibold tracking-wider text-[#B8FF00] uppercase shadow-lg transition hover:bg-neutral-900 disabled:opacity-50"
-          >
-            {loading ? <Sparkles className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
-            {loading ? 'Processing...' : 'Encrypt & Generate PNG'}
-          </button>
-
-          {result && (
-            <div className="rounded-2xl border border-neutral-800 bg-black p-5 text-white">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <CheckCircle2 className="h-5 w-5 shrink-0 text-[#B8FF00]" />
-                  <div>
-                    <p className="text-sm font-semibold">Encoded PNG Ready</p>
-                    <p className="font-mono text-[11px] text-neutral-400 tabular-nums">
-                      PSNR {result.psnr.toFixed(2)} dB • {result.capacityUsed.toFixed(2)}% used
-                    </p>
-                  </div>
-                </div>
-                <a
-                  href={result.dataUrl}
-                  download={result.fileName}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#B8FF00] px-4 py-2 text-xs font-bold text-black transition hover:brightness-95"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  Download PNG
-                </a>
+          {result ? (
+            <div className="space-y-2.5">
+              <a
+                href={result.dataUrl}
+                download={result.fileName}
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border-2 border-black bg-[#B8FF00] px-6 py-3 text-sm font-bold tracking-wider text-black uppercase shadow-lg transition hover:bg-black hover:text-[#B8FF00]"
+              >
+                <Download className="h-4 w-4" />
+                Download Encrypted PNG
+              </a>
+              <div className="flex flex-wrap items-center justify-between gap-2 px-2 font-mono text-[11px] font-semibold text-black/80 tabular-nums">
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  PSNR {result.psnr.toFixed(2)} dB • {result.capacityUsed.toFixed(2)}% used
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  Send as File/Document
+                </span>
               </div>
-              <p className="mt-3 flex items-center gap-1.5 border-t border-neutral-800 pt-2.5 text-[11px] text-neutral-400">
-                <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#B8FF00]" />
-                Send as a File/Document on messaging apps to prevent lossy compression.
-              </p>
             </div>
+          ) : (
+            <button
+              type="button"
+              disabled={loading}
+              onClick={handleEncrypt}
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-black px-6 py-3 text-sm font-semibold tracking-wider text-[#B8FF00] uppercase shadow-lg transition hover:bg-neutral-900 disabled:opacity-50"
+            >
+              {loading ? <Sparkles className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
+              {loading ? 'Processing...' : 'Encrypt & Generate PNG'}
+            </button>
           )}
         </div>
       </div>

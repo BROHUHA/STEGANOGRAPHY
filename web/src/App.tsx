@@ -182,14 +182,14 @@ export function App() {
       {/* Main Workspace Section placed BEHIND the Black Shade, revealed smoothly as shade moves upward */}
       <main
         style={{
-          paddingTop: `${COLLAPSE_SCROLL + NAV_HEIGHT + 24}px`,
+          paddingTop: `${COLLAPSE_SCROLL + NAV_HEIGHT + 16}px`,
           opacity: mainReveal,
           transform: `translateY(${(1 - mainReveal) * 28}px)`,
           pointerEvents: eased < 0.35 ? 'none' : 'auto',
         }}
-        className="relative z-10 px-4 pb-24 will-change-transform sm:px-8 md:pb-10"
+        className="relative z-10 px-4 pb-24 will-change-transform sm:px-6 md:px-10 md:pb-8"
       >
-        <div className="mx-auto flex min-h-[calc(100dvh-120px)] max-w-6xl flex-col justify-start">
+        <div className="mx-auto flex min-h-[calc(100dvh-104px)] max-w-7xl flex-col justify-center">
           {activeTab === 'encrypt' && <EncryptView />}
           {activeTab === 'decrypt' && <DecryptView />}
           {activeTab === 'analyze' && <AnalysisView />}
