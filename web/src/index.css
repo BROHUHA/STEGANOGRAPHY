@@ -5,22 +5,15 @@
     scroll-behavior: smooth;
     font-family: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  html::-webkit-scrollbar {
+    display: none;
   }
 
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
-}
-
-@keyframes float-scroll {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(6px);
-  }
-}
-
-.animate-scroll-cue {
-  animation: float-scroll 2s ease-in-out infinite;
 }

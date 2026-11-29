@@ -1,5 +1,5 @@
-import { ChevronDown, Layers, Lock, Menu, Search, Unlock, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Layers, Lock, Menu, Search, Unlock, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { AnalysisView } from './views/AnalysisView';
 import { BatchView } from './views/BatchView';
 import { DecryptView } from './views/DecryptView';
@@ -17,28 +17,61 @@ const TABS: { id: TabId; code: string; label: string; icon: typeof Lock }[] = [
 const COLLAPSE_SCROLL = 280;
 const NAV_HEIGHT = 72;
 
+function easeOutCubic(t: number): number {
+  return 1 - Math.pow(1 - t, 3);
+}
+
 export function App() {
   const [activeTab, setActiveTab] = useState<TabId>('encrypt');
   const [menuOpen, setMenuOpen] = useState(false);
-  const [scrollY, setScrollY] = useState(0);
+  const [smoothProgress, setSmoothProgress] = useState(0);
   const [viewportH, setViewportH] = useState(
     typeof window !== 'undefined' ? window.innerHeight : 800
   );
+  const targetProgressRef = useRef(0);
+  const currentProgressRef = useRef(0);
+  const rafRef = useRef<number | null>(null);
 
   useEffect(() => {
-    const onScroll = () => setScrollY(window.scrollY);
+    const tick = () => {
+      const target = targetProgressRef.current;
+      const current = currentProgressRef.current;
+      const next = current + (target - current) * 0.16;
+
+      if (Math.abs(target - next) < 0.001) {
+        currentProgressRef.current = target;
+        setSmoothProgress(target);
+        rafRef.current = null;
+        return;
+      }
+
+      currentProgressRef.current = next;
+      setSmoothProgress(next);
+      rafRef.current = requestAnimationFrame(tick);
+    };
+
+    const onScroll = () => {
+      targetProgressRef.current = Math.min(1, Math.max(0, window.scrollY / COLLAPSE_SCROLL));
+      if (rafRef.current === null) {
+        rafRef.current = requestAnimationFrame(tick);
+      }
+    };
+
     const onResize = () => setViewportH(window.innerHeight);
+
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
     return () => {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     };
   }, []);
 
-  const progress = Math.min(1, Math.max(0, scrollY / COLLAPSE_SCROLL));
+  const eased = easeOutCubic(smoothProgress);
   const expandedHeight = Math.max(360, viewportH * 0.64);
-  const currentHeight = expandedHeight - progress * (expandedHeight - NAV_HEIGHT);
+  const currentHeight = expandedHeight - eased * (expandedHeight - NAV_HEIGHT);
+  const mainReveal = Math.min(1, Math.max(0, (eased - 0.12) / 0.88));
 
   const enterWorkspace = (tab?: TabId) => {
     if (tab) setActiveTab(tab);
@@ -50,19 +83,18 @@ export function App() {
 
   return (
     <div className="min-h-[140vh] bg-[#B8FF00] text-neutral-950">
-      {/* Fixed Black Shade that moves upward on scroll and stops as the rounded-bottom Navbar */}
+      {/* Fixed Black Shade that smoothly moves upward on scroll and stops as the rounded-bottom Navbar */}
       <header
         style={{ height: `${currentHeight}px` }}
-        className="fixed top-0 right-0 left-0 z-30 flex flex-col justify-between overflow-hidden rounded-b-[28px] bg-black px-5 pt-4 pb-4 text-white shadow-[0_24px_60px_rgba(0,0,0,0.42)] sm:px-10 md:rounded-b-[44px]"
+        className="fixed top-0 right-0 left-0 z-30 flex flex-col justify-between overflow-hidden rounded-b-[28px] bg-black px-5 pt-4 pb-4 text-white shadow-[0_24px_60px_rgba(0,0,0,0.42)] will-change-[height] sm:px-10 md:rounded-b-[44px]"
       >
-        {/* Top Row: Navbar Links (always pinned at top of the black shade) */}
+        {/* Top Row: Navbar Links */}
         <div className="flex h-[40px] shrink-0 items-center justify-between">
-          {/* Left side kept clean; subtle back-to-top dot when collapsed */}
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            style={{ opacity: progress > 0.85 ? 1 : 0 }}
-            className="font-mono text-xs font-medium tracking-[0.22em] text-neutral-300 uppercase transition-opacity hover:text-[#B8FF00]"
+            style={{ opacity: eased > 0.82 ? 1 : 0 }}
+            className="font-mono text-xs font-medium tracking-[0.22em] text-neutral-300 uppercase transition-opacity duration-300 hover:text-[#B8FF00]"
           >
             STEGANOGRAM
           </button>
@@ -129,52 +161,33 @@ export function App() {
           </div>
         )}
 
-        {/* Bottom-Left Hero Title inside the Black Shade (fades out as shade collapses into navbar) */}
+        {/* Bottom-Left Hero Title inside the Black Shade */}
         <div
           style={{
-            opacity: Math.max(0, 1 - progress * 1.8),
-            pointerEvents: progress > 0.5 ? 'none' : 'auto',
+            opacity: Math.max(0, 1 - eased * 1.7),
+            transform: `translateY(-${eased * 16}px)`,
+            pointerEvents: eased > 0.5 ? 'none' : 'auto',
           }}
-          className="pb-4 text-left sm:pb-6"
+          className="pb-4 text-left will-change-transform sm:pb-6"
         >
           <h1 className="text-2xl font-light tracking-[0.2em] text-white uppercase sm:text-4xl sm:tracking-[0.24em] md:text-5xl">
             STEGANOGRAM
           </h1>
           <p className="mt-2 font-mono text-[11px] tracking-[0.2em] text-neutral-400 uppercase sm:text-xs">
-            CLIENT-SIDE EDITION • ZERO-UPLOAD AES + LSB
+            CLIENT-SIDE EDITION
           </p>
         </div>
       </header>
 
-      {/* Scroll Cue visible below the Black Shade at scrollY = 0 */}
-      <div
-        style={{
-          opacity: Math.max(0, 1 - progress * 2.2),
-          pointerEvents: progress > 0.4 ? 'none' : 'auto',
-        }}
-        className="fixed right-0 bottom-20 left-0 z-20 flex justify-center md:bottom-12"
-      >
-        <button
-          type="button"
-          onClick={() => enterWorkspace()}
-          aria-label="Scroll down to workspace"
-          className="animate-scroll-cue flex flex-col items-center gap-1.5 text-black/80 transition hover:text-black"
-        >
-          <div className="flex h-10 w-6 items-start justify-center rounded-full border-2 border-black/75 p-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-black" />
-          </div>
-          <ChevronDown className="h-4 w-4" />
-        </button>
-      </div>
-
-      {/* Main Workspace Section placed BEHIND the Black Shade, revealed as shade moves upward */}
+      {/* Main Workspace Section placed BEHIND the Black Shade, revealed smoothly as shade moves upward */}
       <main
         style={{
           paddingTop: `${COLLAPSE_SCROLL + NAV_HEIGHT + 28}px`,
-          opacity: Math.min(1, Math.max(0, (progress - 0.15) / 0.85)),
-          pointerEvents: progress < 0.35 ? 'none' : 'auto',
+          opacity: mainReveal,
+          transform: `translateY(${(1 - mainReveal) * 28}px)`,
+          pointerEvents: eased < 0.35 ? 'none' : 'auto',
         }}
-        className="relative z-10 px-4 pb-28 sm:px-8 md:pb-20"
+        className="relative z-10 px-4 pb-28 will-change-transform sm:px-8 md:pb-20"
       >
         <div className="mx-auto max-w-6xl">
           {activeTab === 'encrypt' && <EncryptView />}

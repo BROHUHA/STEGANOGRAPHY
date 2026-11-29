@@ -185,7 +185,7 @@ export function EncryptView() {
           <div className="rounded-2xl border border-neutral-800 bg-black p-5 text-white">
             <div className="mb-2 flex items-center justify-between">
               <label className="font-mono text-[11px] font-medium tracking-widest text-neutral-400 uppercase">
-                Passphrase
+                Password
               </label>
               <span className="font-mono text-[11px] text-neutral-400">{strength.label}</span>
             </div>

@@ -37,7 +37,7 @@ export function DecryptView() {
 
   const handleDecrypt = async () => {
     if (!file) return setError('Please select an encrypted PNG image.');
-    if (!password) return setError('Please enter the decryption passphrase.');
+    if (!password) return setError('Please enter the decryption password.');
 
     setLoading(true);
     setError(null);
@@ -111,7 +111,7 @@ export function DecryptView() {
 
           <div className="rounded-2xl border border-neutral-800 bg-black p-5 text-white">
             <label className="mb-2 block font-mono text-[11px] font-medium tracking-widest text-neutral-400 uppercase">
-              Passphrase
+              Password
             </label>
             <div className="relative">
               <input
@@ -119,7 +119,7 @@ export function DecryptView() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleDecrypt()}
-                placeholder="Enter decryption passphrase"
+                placeholder="Enter decryption password"
                 className="min-h-[44px] w-full rounded-xl border border-neutral-800 bg-neutral-950 py-2.5 pr-10 pl-3.5 text-sm text-white placeholder-neutral-500 outline-none transition focus:border-[#B8FF00]"
               />
               <button

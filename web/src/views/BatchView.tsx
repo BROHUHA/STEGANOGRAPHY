@@ -180,7 +180,7 @@ export function BatchView() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="rounded-2xl border border-neutral-800 bg-black p-4 text-white">
               <label className="mb-1.5 block font-mono text-[11px] font-medium tracking-widest text-neutral-400 uppercase">
-                Passphrase
+                Password
               </label>
               <input
                 type="password"
