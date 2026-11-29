@@ -24,21 +24,25 @@ function easeOutCubic(t: number): number {
 export function App() {
   const [activeTab, setActiveTab] = useState<TabId>('encrypt');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [hideMobileNav, setHideMobileNav] = useState(false);
   const [smoothProgress, setSmoothProgress] = useState(0);
   const [viewportH, setViewportH] = useState(
     typeof window !== 'undefined' ? window.innerHeight : 800
   );
+
   const targetProgressRef = useRef(0);
   const currentProgressRef = useRef(0);
   const rafRef = useRef<number | null>(null);
+  const lastScrollYRef = useRef(0);
+  const scrollStopTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     const tick = () => {
       const target = targetProgressRef.current;
       const current = currentProgressRef.current;
-      const next = current + (target - current) * 0.16;
+      const next = current + (target - current) * 0.18;
 
-      if (Math.abs(target - next) < 0.001) {
+      if (Math.abs(target - next) < 0.0008) {
         currentProgressRef.current = target;
         setSmoothProgress(target);
         rafRef.current = null;
@@ -51,10 +55,27 @@ export function App() {
     };
 
     const onScroll = () => {
-      targetProgressRef.current = Math.min(1, Math.max(0, window.scrollY / COLLAPSE_SCROLL));
+      const y = window.scrollY;
+      targetProgressRef.current = Math.min(1, Math.max(0, y / COLLAPSE_SCROLL));
       if (rafRef.current === null) {
         rafRef.current = requestAnimationFrame(tick);
       }
+
+      // Hide mobile bottom bar while actively scrolling down; restore on scroll up or stop
+      const delta = y - lastScrollYRef.current;
+      lastScrollYRef.current = y;
+      if (y > 24 && delta > 3) {
+        setHideMobileNav(true);
+      } else if (delta < -3 || y <= 24) {
+        setHideMobileNav(false);
+      }
+
+      if (scrollStopTimerRef.current !== null) {
+        window.clearTimeout(scrollStopTimerRef.current);
+      }
+      scrollStopTimerRef.current = window.setTimeout(() => {
+        setHideMobileNav(false);
+      }, 900);
     };
 
     const onResize = () => setViewportH(window.innerHeight);
@@ -65,17 +86,19 @@ export function App() {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      if (scrollStopTimerRef.current !== null) window.clearTimeout(scrollStopTimerRef.current);
     };
   }, []);
 
   const eased = easeOutCubic(smoothProgress);
-  const expandedHeight = Math.max(360, viewportH * 0.64);
-  const currentHeight = expandedHeight - eased * (expandedHeight - NAV_HEIGHT);
+  const expandedHeight = Math.max(360, Math.round(viewportH * 0.64));
+  const lift = eased * (expandedHeight - NAV_HEIGHT);
   const mainReveal = Math.min(1, Math.max(0, (eased - 0.12) / 0.88));
 
   const enterWorkspace = (tab?: TabId) => {
     if (tab) setActiveTab(tab);
     setMenuOpen(false);
+    setHideMobileNav(false);
     if (window.scrollY < COLLAPSE_SCROLL) {
       window.scrollTo({ top: COLLAPSE_SCROLL, behavior: 'smooth' });
     }
@@ -83,13 +106,19 @@ export function App() {
 
   return (
     <div className="bg-[#B8FF00] text-neutral-950">
-      {/* Fixed Black Shade that smoothly moves upward on scroll and stops as the rounded-bottom Navbar */}
+      {/* GPU-composited Black Shade: moves upward via translate3d and stops as 72px rounded-bottom Navbar */}
       <header
-        style={{ height: `${currentHeight}px` }}
-        className="fixed top-0 right-0 left-0 z-30 flex flex-col justify-between overflow-hidden rounded-b-[28px] bg-black px-5 pt-4 pb-4 text-white shadow-[0_24px_60px_rgba(0,0,0,0.42)] will-change-[height] sm:px-10 md:rounded-b-[44px]"
+        style={{
+          height: `${expandedHeight}px`,
+          transform: `translate3d(0, -${lift}px, 0)`,
+        }}
+        className="fixed top-0 right-0 left-0 z-30 flex flex-col justify-between overflow-hidden rounded-b-[28px] bg-black px-5 pt-4 pb-4 text-white shadow-[0_24px_60px_rgba(0,0,0,0.42)] will-change-transform sm:px-10 md:rounded-b-[44px]"
       >
-        {/* Top Row: Navbar Links */}
-        <div className="flex h-[40px] shrink-0 items-center justify-between">
+        {/* Top Row: counter-translated so it stays pinned at top of viewport */}
+        <div
+          style={{ transform: `translate3d(0, ${lift}px, 0)` }}
+          className="flex h-[40px] shrink-0 items-center justify-between will-change-transform"
+        >
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
@@ -135,7 +164,10 @@ export function App() {
 
         {/* Mobile Quick Drawer */}
         {menuOpen && (
-          <div className="my-3 grid grid-cols-2 gap-2 rounded-2xl border border-neutral-800 bg-neutral-950 p-2.5 md:hidden">
+          <div
+            style={{ transform: `translate3d(0, ${lift}px, 0)` }}
+            className="my-3 grid grid-cols-2 gap-2 rounded-2xl border border-neutral-800 bg-neutral-950 p-2.5 md:hidden"
+          >
             {TABS.map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;
@@ -165,10 +197,9 @@ export function App() {
         <div
           style={{
             opacity: Math.max(0, 1 - eased * 1.7),
-            transform: `translateY(-${eased * 16}px)`,
             pointerEvents: eased > 0.5 ? 'none' : 'auto',
           }}
-          className="pb-4 text-left will-change-transform sm:pb-6"
+          className="pb-4 text-left sm:pb-6"
         >
           <h1 className="text-2xl font-light tracking-[0.2em] text-white uppercase sm:text-4xl sm:tracking-[0.24em] md:text-5xl">
             STEGANOGRAM
@@ -184,7 +215,7 @@ export function App() {
         style={{
           paddingTop: `${COLLAPSE_SCROLL + NAV_HEIGHT + 16}px`,
           opacity: mainReveal,
-          transform: `translateY(${(1 - mainReveal) * 28}px)`,
+          transform: `translate3d(0, ${(1 - mainReveal) * 28}px, 0)`,
           pointerEvents: eased < 0.35 ? 'none' : 'auto',
         }}
         className="relative z-10 px-4 pb-24 will-change-transform sm:px-6 md:px-10 md:pb-8"
@@ -197,9 +228,11 @@ export function App() {
         </div>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      {/* Mobile Bottom Navigation (auto-hides while scrolling down) */}
       <nav
-        className="fixed right-0 bottom-0 left-0 z-30 grid grid-cols-4 border-t border-neutral-800 bg-black/95 text-white backdrop-blur md:hidden"
+        className={`fixed right-0 bottom-0 left-0 z-30 grid grid-cols-4 border-t border-neutral-800 bg-black/95 text-white backdrop-blur transition-all duration-300 md:hidden ${
+          hideMobileNav ? 'pointer-events-none translate-y-full opacity-0' : 'translate-y-0 opacity-100'
+        }`}
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         {TABS.map((tab) => {
