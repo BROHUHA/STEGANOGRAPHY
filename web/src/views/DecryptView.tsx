@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { DropZone } from '../components/DropZone';
 import { FilePreview } from '../components/FilePreview';
 import { GuideButton } from '../components/GuideModal';
-import { decryptMessage } from '../lib/crypto';
+import { unprotectPayload } from '../lib/crypto';
 import { tryParseFilePayload, type DecodedFilePayload } from '../lib/filePayload';
 import { decodeMessage, loadImageToCanvas } from '../lib/steganography';
 
@@ -44,7 +44,6 @@ export function DecryptView() {
 
   const handleDecrypt = async () => {
     if (!file) return setError('Please select an encrypted PNG image.');
-    if (!password) return setError('Please enter the decryption password.');
 
     setLoading(true);
     setError(null);
@@ -58,7 +57,7 @@ export function DecryptView() {
         setError(extracted.error ?? 'No hidden message found in this image.');
         return;
       }
-      const plaintext = await decryptMessage(extracted.message, password);
+      const plaintext = await unprotectPayload(extracted.message, password);
       const filePayload = tryParseFilePayload(plaintext);
       if (filePayload) {
         setDecodedFile(filePayload);
@@ -143,7 +142,7 @@ export function DecryptView() {
 
           <div className="rounded-2xl border border-neutral-800 bg-black p-5 text-white">
             <label className="mb-2 block font-mono text-[11px] font-medium tracking-widest text-neutral-400 uppercase">
-              Password
+              Password (Optional)
             </label>
             <div className="relative">
               <input
@@ -151,7 +150,7 @@ export function DecryptView() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleDecrypt()}
-                placeholder="Enter decryption password"
+                placeholder="Enter password if protected"
                 className="min-h-[44px] w-full rounded-xl border border-neutral-800 bg-neutral-950 py-2.5 pr-10 pl-3.5 text-sm text-white placeholder-neutral-500 outline-none transition focus:border-[#B8FF00]"
               />
               <button
@@ -210,13 +209,14 @@ export function DecryptView() {
           </div>
 
           {decodedFile ? (
-            <div className="flex min-h-[240px] flex-1 flex-col justify-between gap-4 rounded-xl border border-neutral-800 bg-neutral-950 p-4">
+            <div className="flex flex-1 flex-col justify-between gap-3 rounded-xl border border-neutral-800 bg-neutral-950 p-3.5">
               <FilePreview
                 name={decodedFile.name}
                 type={decodedFile.type}
                 size={decodedFile.size}
                 url={decodedFile.url}
                 blob={decodedFile.blob}
+                tall
               />
               <a
                 href={decodedFile.url}

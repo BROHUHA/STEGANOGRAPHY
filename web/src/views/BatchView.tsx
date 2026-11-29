@@ -1,7 +1,7 @@
 import JSZip from 'jszip';
 import { Archive, CheckCircle2, FolderPlus, Loader2, Share2, Trash2, XCircle } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { encryptMessage } from '../lib/crypto';
+import { protectPayload } from '../lib/crypto';
 import { GuideButton } from '../components/GuideModal';
 import { shareAsDocument } from '../lib/shareFile';
 import { encodeMessage, type StegoMethod } from '../lib/steganography';
@@ -32,7 +32,9 @@ export function BatchView() {
   const handleRunBatch = async () => {
     if (items.length === 0) return setError('Please add at least one image.');
     if (!message.trim()) return setError('Please enter a message to embed.');
-    if (password.length < 4) return setError('Password must be at least 4 characters.');
+    if (password && password.length < 4) {
+      return setError('Password must be at least 4 characters (or leave blank).');
+    }
 
     setRunning(true);
     setError(null);
@@ -46,7 +48,7 @@ export function BatchView() {
       );
 
       try {
-        const encrypted = await encryptMessage(message, password);
+        const encrypted = await protectPayload(message, password);
         const res = await encodeMessage(items[i].file, encrypted, method);
         if (res.success && res.blob) {
           const base = items[i].file.name.replace(/\.[^.]+$/, '');
@@ -201,7 +203,7 @@ export function BatchView() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="rounded-2xl border border-neutral-800 bg-black p-4 text-white">
               <label className="mb-1.5 block font-mono text-[11px] font-medium tracking-widest text-neutral-400 uppercase">
-                Password
+                Password (Optional)
               </label>
               <input
                 type="password"
@@ -210,7 +212,7 @@ export function BatchView() {
                   setPassword(e.target.value);
                   setZipResult(null);
                 }}
-                placeholder="Min 4 chars"
+                placeholder="Optional (min 4 chars)"
                 className="min-h-[40px] w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-white placeholder-neutral-500 outline-none focus:border-[#B8FF00]"
               />
             </div>

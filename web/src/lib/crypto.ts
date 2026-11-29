@@ -134,12 +134,31 @@ export async function decryptMessage(encryptedMessage: string, password: string)
   }
 }
 
+const PLAIN_PREFIX = '__PLAIN__:';
+
+export async function protectPayload(payload: string, password: string): Promise<string> {
+  if (!password) {
+    return `${PLAIN_PREFIX}${payload}`;
+  }
+  return encryptMessage(payload, password);
+}
+
+export async function unprotectPayload(stored: string, password: string): Promise<string> {
+  if (stored.startsWith(PLAIN_PREFIX)) {
+    return stored.slice(PLAIN_PREFIX.length);
+  }
+  if (!password) {
+    throw new Error('This payload is password-protected. Please enter the password.');
+  }
+  return decryptMessage(stored, password);
+}
+
 export function getPasswordStrength(password: string): {
   label: string;
   score: number;
   color: string;
 } {
-  if (!password) return { label: 'Empty', score: 0, color: 'bg-zinc-600' };
+  if (!password) return { label: 'Optional (None)', score: 0, color: 'bg-zinc-600' };
   let score = 0;
   if (password.length >= 4) score += 1;
   if (password.length >= 8) score += 1;

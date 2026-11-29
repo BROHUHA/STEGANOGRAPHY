@@ -21,7 +21,7 @@ import {
   inspectAudioFile,
   type AudioInfo,
 } from '../lib/audioStego';
-import { decryptMessage, encryptMessage, getPasswordStrength } from '../lib/crypto';
+import { getPasswordStrength, protectPayload, unprotectPayload } from '../lib/crypto';
 import { shareAsDocument } from '../lib/shareFile';
 
 export function AudioView() {
@@ -88,12 +88,14 @@ export function AudioView() {
   const handleEncode = async () => {
     if (!file) return setError('Please select an audio file first.');
     if (!message.trim()) return setError('Please enter a secret message.');
-    if (password.length < 4) return setError('Password must be at least 4 characters.');
+    if (password && password.length < 4) {
+      return setError('Password must be at least 4 characters (or leave blank).');
+    }
 
     setLoading(true);
     setError(null);
     try {
-      const encrypted = await encryptMessage(message, password);
+      const encrypted = await protectPayload(message, password);
       const res = await encodeAudioMessage(file, encrypted);
         if (!res.success || !res.url || !res.blob) {
           setError(res.error ?? 'Failed to encode audio.');
@@ -115,7 +117,6 @@ export function AudioView() {
 
     const handleDecode = async () => {
       if (!file) return setError('Please select an encrypted .WAV file.');
-      if (!password) return setError('Please enter the decryption password.');
 
       setLoading(true);
       setError(null);
@@ -126,7 +127,7 @@ export function AudioView() {
           setError(extracted.error ?? 'No hidden message found in this audio.');
           return;
         }
-        const plaintext = await decryptMessage(extracted.message, password);
+        const plaintext = await unprotectPayload(extracted.message, password);
         setDecodedText(plaintext);
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Incorrect password or corrupted audio.');
@@ -308,7 +309,7 @@ export function AudioView() {
             <div className="rounded-2xl border border-neutral-800 bg-black p-5 text-white">
               <div className="mb-2 flex items-center justify-between">
                 <label className="font-mono text-[11px] font-medium tracking-widest text-neutral-400 uppercase">
-                  Password
+                  Password (Optional)
                 </label>
                 {mode === 'encode' && (
                   <span className="font-mono text-[11px] text-neutral-400">{strength.label}</span>
@@ -324,7 +325,9 @@ export function AudioView() {
                   }}
                   onKeyDown={(e) => e.key === 'Enter' && mode === 'decode' && handleDecode()}
                   placeholder={
-                    mode === 'encode' ? 'Minimum 4 characters' : 'Enter decryption password'
+                    mode === 'encode'
+                      ? 'Leave blank for no password, or min 4 chars'
+                      : 'Enter password if protected'
                   }
                   className="min-h-[44px] w-full rounded-xl border border-neutral-800 bg-neutral-950 py-2.5 pr-10 pl-3.5 text-sm text-white placeholder-neutral-500 outline-none transition focus:border-[#B8FF00]"
                 />

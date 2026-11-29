@@ -13,7 +13,7 @@ import { useEffect, useRef, useState } from 'react';
 import { DropZone } from '../components/DropZone';
 import { FilePreview } from '../components/FilePreview';
 import { GuideButton } from '../components/GuideModal';
-import { encryptMessage, getPasswordStrength } from '../lib/crypto';
+import { getPasswordStrength, protectPayload } from '../lib/crypto';
 import { serializeFilePayload } from '../lib/filePayload';
 import { shareAsDocument } from '../lib/shareFile';
 import {
@@ -80,7 +80,12 @@ export function EncryptView() {
       : `${(bytes / 1024).toFixed(1)} KB`;
   const rawPayloadLen =
     payloadType === 'text' ? message.length : secretFile ? Math.ceil(secretFile.size * 1.35) + 80 : 0;
-  const estEncryptedLen = rawPayloadLen > 0 ? Math.ceil(rawPayloadLen * 1.78) + 124 : 0;
+  const estEncryptedLen =
+    rawPayloadLen > 0
+      ? password
+        ? Math.ceil(rawPayloadLen * 1.78) + 124
+        : rawPayloadLen + 10
+      : 0;
   const capacityPct = maxChars > 0 ? Math.min(100, (estEncryptedLen / maxChars) * 100) : 0;
   const strength = getPasswordStrength(password);
 
@@ -92,14 +97,16 @@ export function EncryptView() {
     if (payloadType === 'file' && !secretFile) {
       return setError('Please select a file to hide.');
     }
-    if (password.length < 4) return setError('Password must be at least 4 characters.');
+    if (password && password.length < 4) {
+      return setError('Password must be at least 4 characters (or leave blank).');
+    }
 
     setLoading(true);
     setError(null);
     try {
       const payload =
         payloadType === 'text' ? message : await serializeFilePayload(secretFile!);
-      const encrypted = await encryptMessage(payload, password);
+      const encrypted = await protectPayload(payload, password);
       const res = await encodeMessage(file, encrypted, method);
         if (!res.success || !res.dataUrl || !res.blob) {
           setError(res.error ?? 'Failed to encode payload.');
@@ -315,7 +322,7 @@ export function EncryptView() {
             <div className="rounded-2xl border border-neutral-800 bg-black p-5 text-white">
               <div className="mb-2 flex items-center justify-between">
                 <label className="font-mono text-[11px] font-medium tracking-widest text-neutral-400 uppercase">
-                  Password
+                  Password (Optional)
                 </label>
                 <span className="font-mono text-[11px] text-neutral-400">{strength.label}</span>
               </div>
@@ -327,7 +334,7 @@ export function EncryptView() {
                     setPassword(e.target.value);
                     setResult(null);
                   }}
-                  placeholder="Minimum 4 characters"
+                  placeholder="Leave blank for no password, or min 4 chars"
                   className="min-h-[44px] w-full rounded-xl border border-neutral-800 bg-neutral-950 py-2.5 pr-10 pl-3.5 text-sm text-white placeholder-neutral-500 outline-none transition focus:border-[#B8FF00]"
                 />
                 <button

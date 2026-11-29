@@ -7,9 +7,10 @@ interface FilePreviewProps {
   size: number;
   url: string;
   blob?: Blob;
+  tall?: boolean;
 }
 
-export function FilePreview({ name, type, size, url, blob }: FilePreviewProps) {
+export function FilePreview({ name, type, size, url, blob, tall = false }: FilePreviewProps) {
   const [loadedSnippet, setLoadedSnippet] = useState<{ blob: Blob; text: string } | null>(null);
   const lowerName = name.toLowerCase();
   const isImage = type.startsWith('image/');
@@ -39,10 +40,14 @@ export function FilePreview({ name, type, size, url, blob }: FilePreviewProps) {
   const textSnippet = isText && blob && loadedSnippet?.blob === blob ? loadedSnippet.text : null;
 
   return (
-    <div className="w-full space-y-2.5">
+    <div className="flex w-full flex-1 flex-col justify-between gap-2.5">
       {isImage && (
-        <div className="flex justify-center rounded-lg border border-neutral-800 bg-black p-2">
-          <img src={url} alt={name} className="max-h-40 w-auto rounded object-contain" />
+        <div className="flex flex-1 items-center justify-center rounded-lg border border-neutral-800 bg-black p-2">
+          <img
+            src={url}
+            alt={name}
+            className={`w-full rounded object-contain ${tall ? 'max-h-72' : 'max-h-40'}`}
+          />
         </div>
       )}
 
@@ -50,17 +55,21 @@ export function FilePreview({ name, type, size, url, blob }: FilePreviewProps) {
         <iframe
           src={url}
           title={name}
-          className="h-44 w-full rounded-lg border border-neutral-800 bg-white"
+          className={`w-full flex-1 rounded-lg border border-neutral-800 bg-white ${
+            tall ? 'min-h-[260px]' : 'h-44'
+          }`}
         />
       )}
 
       {isAudio && (
-        <audio
-          controls
-          src={url}
-          onClick={(e) => e.stopPropagation()}
-          className="w-full"
-        />
+        <div className="flex flex-1 items-center">
+          <audio
+            controls
+            src={url}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full"
+          />
+        </div>
       )}
 
       {isVideo && (
@@ -68,12 +77,18 @@ export function FilePreview({ name, type, size, url, blob }: FilePreviewProps) {
           controls
           src={url}
           onClick={(e) => e.stopPropagation()}
-          className="max-h-44 w-full rounded-lg border border-neutral-800 bg-black"
+          className={`w-full flex-1 rounded-lg border border-neutral-800 bg-black ${
+            tall ? 'max-h-72' : 'max-h-44'
+          }`}
         />
       )}
 
       {isText && textSnippet !== null && (
-        <pre className="max-h-36 w-full overflow-auto rounded-lg border border-neutral-800 bg-black p-3 text-left font-mono text-[11px] whitespace-pre-wrap text-neutral-300">
+        <pre
+          className={`w-full flex-1 overflow-auto rounded-lg border border-neutral-800 bg-black p-3 text-left font-mono text-[11px] whitespace-pre-wrap text-neutral-300 ${
+            tall ? 'max-h-72 min-h-[180px]' : 'max-h-36'
+          }`}
+        >
           {textSnippet}
           {size > 2000 ? '\n…' : ''}
         </pre>
