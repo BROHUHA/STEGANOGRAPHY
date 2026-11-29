@@ -1,5 +1,6 @@
 import { Layers, Lock, Menu, Search, Unlock, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
+import { COLLAPSE_SCROLL, NAV_HEIGHT, useCurtainScroll } from './hooks/useCurtainScroll';
 import { AnalysisView } from './views/AnalysisView';
 import { BatchView } from './views/BatchView';
 import { DecryptView } from './views/DecryptView';
@@ -14,91 +15,14 @@ const TABS: { id: TabId; code: string; label: string; icon: typeof Lock }[] = [
   { id: 'batch', code: '04', label: 'BATCH', icon: Layers },
 ];
 
-const COLLAPSE_SCROLL = 280;
-const NAV_HEIGHT = 72;
-
-function easeOutCubic(t: number): number {
-  return 1 - Math.pow(1 - t, 3);
-}
-
 export function App() {
   const [activeTab, setActiveTab] = useState<TabId>('encrypt');
   const [menuOpen, setMenuOpen] = useState(false);
-  const [hideMobileNav, setHideMobileNav] = useState(false);
-  const [smoothProgress, setSmoothProgress] = useState(0);
-  const [viewportH, setViewportH] = useState(
-    typeof window !== 'undefined' ? window.innerHeight : 800
-  );
-
-  const targetProgressRef = useRef(0);
-  const currentProgressRef = useRef(0);
-  const rafRef = useRef<number | null>(null);
-  const lastScrollYRef = useRef(0);
-  const scrollStopTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    const tick = () => {
-      const target = targetProgressRef.current;
-      const current = currentProgressRef.current;
-      const next = current + (target - current) * 0.18;
-
-      if (Math.abs(target - next) < 0.0008) {
-        currentProgressRef.current = target;
-        setSmoothProgress(target);
-        rafRef.current = null;
-        return;
-      }
-
-      currentProgressRef.current = next;
-      setSmoothProgress(next);
-      rafRef.current = requestAnimationFrame(tick);
-    };
-
-    const onScroll = () => {
-      const y = window.scrollY;
-      targetProgressRef.current = Math.min(1, Math.max(0, y / COLLAPSE_SCROLL));
-      if (rafRef.current === null) {
-        rafRef.current = requestAnimationFrame(tick);
-      }
-
-      // Hide mobile bottom bar while actively scrolling down; restore on scroll up or stop
-      const delta = y - lastScrollYRef.current;
-      lastScrollYRef.current = y;
-      if (y > 24 && delta > 3) {
-        setHideMobileNav(true);
-      } else if (delta < -3 || y <= 24) {
-        setHideMobileNav(false);
-      }
-
-      if (scrollStopTimerRef.current !== null) {
-        window.clearTimeout(scrollStopTimerRef.current);
-      }
-      scrollStopTimerRef.current = window.setTimeout(() => {
-        setHideMobileNav(false);
-      }, 900);
-    };
-
-    const onResize = () => setViewportH(window.innerHeight);
-
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onResize, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onResize);
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
-      if (scrollStopTimerRef.current !== null) window.clearTimeout(scrollStopTimerRef.current);
-    };
-  }, []);
-
-  const eased = easeOutCubic(smoothProgress);
-  const expandedHeight = Math.max(360, Math.round(viewportH * 0.64));
-  const lift = eased * (expandedHeight - NAV_HEIGHT);
-  const mainReveal = Math.min(1, Math.max(0, (eased - 0.12) / 0.88));
+  const { eased, expandedHeight, lift, mainReveal, hideMobileNav } = useCurtainScroll();
 
   const enterWorkspace = (tab?: TabId) => {
     if (tab) setActiveTab(tab);
     setMenuOpen(false);
-    setHideMobileNav(false);
     if (window.scrollY < COLLAPSE_SCROLL) {
       window.scrollTo({ top: COLLAPSE_SCROLL, behavior: 'smooth' });
     }
@@ -106,7 +30,7 @@ export function App() {
 
   return (
     <div className="bg-[#B8FF00] text-neutral-950">
-      {/* GPU-composited Black Shade: moves upward via translate3d and stops as 72px rounded-bottom Navbar */}
+      {/* GPU-composited Black Shade: moves upward on scroll and stops as 72px rounded-bottom Navbar */}
       <header
         style={{
           height: `${expandedHeight}px`,
@@ -150,48 +74,16 @@ export function App() {
               })}
             </nav>
 
-            {/* Menu button: mobile only */}
             <button
               type="button"
               onClick={() => setMenuOpen((o) => !o)}
               className="flex h-10 w-10 items-center justify-center rounded-full border border-neutral-800 bg-neutral-950 text-white transition hover:border-[#B8FF00] hover:text-[#B8FF00] md:hidden"
-              aria-label="Open module menu"
+              aria-label="Toggle navigation menu"
             >
               {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
           </div>
         </div>
-
-        {/* Mobile Quick Drawer */}
-        {menuOpen && (
-          <div
-            style={{ transform: `translate3d(0, ${lift}px, 0)` }}
-            className="my-3 grid grid-cols-2 gap-2 rounded-2xl border border-neutral-800 bg-neutral-950 p-2.5 md:hidden"
-          >
-            {TABS.map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => enterWorkspace(tab.id)}
-                  className={`flex items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs font-semibold tracking-wider transition ${
-                    active
-                      ? 'bg-[#B8FF00] text-black'
-                      : 'bg-neutral-900 text-neutral-300 hover:bg-neutral-800 hover:text-white'
-                  }`}
-                >
-                  <span className="flex items-center gap-2">
-                    <Icon className="h-3.5 w-3.5" />
-                    {tab.label}
-                  </span>
-                  <span className="font-mono text-[10px] opacity-60">{tab.code}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
 
         {/* Bottom-Left Hero Title inside the Black Shade */}
         <div
@@ -210,7 +102,43 @@ export function App() {
         </div>
       </header>
 
-      {/* Main Workspace Section placed BEHIND the Black Shade, revealed smoothly as shade moves upward */}
+      {/* Mobile Dropdown Menu (rendered outside overflow-hidden header so it always opens cleanly) */}
+      {menuOpen && (
+        <div
+          onClick={() => setMenuOpen(false)}
+          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs md:hidden"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="mx-4 mt-[76px] grid grid-cols-2 gap-2 rounded-2xl border border-neutral-800 bg-black p-3 shadow-2xl"
+          >
+            {TABS.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => enterWorkspace(tab.id)}
+                  className={`flex min-h-[48px] items-center justify-between rounded-xl px-3.5 py-3 text-left text-xs font-semibold tracking-wider transition ${
+                    active
+                      ? 'bg-[#B8FF00] text-black'
+                      : 'bg-neutral-950 text-neutral-300 hover:bg-neutral-900 hover:text-white'
+                  }`}
+                >
+                  <span className="flex items-center gap-2">
+                    <Icon className="h-4 w-4" />
+                    {tab.label}
+                  </span>
+                  <span className="font-mono text-[10px] opacity-60">{tab.code}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Main Workspace Section placed BEHIND the Black Shade */}
       <main
         style={{
           paddingTop: `${COLLAPSE_SCROLL + NAV_HEIGHT + 16}px`,
@@ -228,7 +156,7 @@ export function App() {
         </div>
       </main>
 
-      {/* Mobile Bottom Navigation (auto-hides while scrolling down) */}
+      {/* Mobile Bottom Navigation */}
       <nav
         className={`fixed right-0 bottom-0 left-0 z-30 grid grid-cols-4 border-t border-neutral-800 bg-black/95 text-white backdrop-blur transition-all duration-300 md:hidden ${
           hideMobileNav ? 'pointer-events-none translate-y-full opacity-0' : 'translate-y-0 opacity-100'
