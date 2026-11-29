@@ -4,10 +4,10 @@ import { DropZone } from '../components/DropZone';
 import { encryptMessage, getPasswordStrength } from '../lib/crypto';
 import { encodeMessage, getMaxChars, loadImageToCanvas, type StegoMethod } from '../lib/steganography';
 
-const ALGORITHMS: { id: StegoMethod; name: string; desc: string; badge: string }[] = [
-  { id: 'LSB', name: 'LSB Standard', desc: 'Fast & high capacity', badge: 'Balanced' },
-  { id: 'LSB_MATCH', name: 'LSB Matching', desc: 'Preserves histogram', badge: 'Stealth' },
-  { id: 'PVD', name: 'PVD Edge', desc: 'Adapts to pixel contrast', badge: 'Advanced' },
+const ALGORITHMS: { id: StegoMethod; name: string; desc: string; tag: string }[] = [
+  { id: 'LSB', name: 'LSB', desc: 'High capacity', tag: '01' },
+  { id: 'LSB_MATCH', name: 'LSB Match', desc: 'Histogram safe', tag: '02' },
+  { id: 'PVD', name: 'PVD Edge', desc: 'Contrast adaptive', tag: '03' },
 ];
 
 export function EncryptView() {
@@ -48,7 +48,6 @@ export function EncryptView() {
   };
 
   const maxChars = dimensions ? getMaxChars(dimensions.width, dimensions.height) : 0;
-  // Encrypted base64 payload is roughly 1.4x + ~120 chars overhead
   const estPayloadLen = message ? Math.ceil(message.length * 1.4) + 120 : 0;
   const capacityPct = maxChars > 0 ? Math.min(100, (estPayloadLen / maxChars) * 100) : 0;
   const strength = getPasswordStrength(password);
@@ -70,7 +69,7 @@ export function EncryptView() {
       const base = file.name.replace(/\.[^.]+$/, '');
       setResult({
         dataUrl: res.dataUrl,
-        fileName: `${base}_encrypted.png`,
+        fileName: `${base}_stegnogram.png`,
         psnr: res.psnr ?? 0,
         capacityUsed: res.capacityUsed ?? 0,
       });
@@ -82,16 +81,19 @@ export function EncryptView() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Encrypt & Hide Message</h1>
-        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-          Encrypts your message with AES-128 + PBKDF2 and embeds it into a lossless PNG.
+    <div className="mx-auto max-w-5xl space-y-8">
+      <header className="border-b border-neutral-200 pb-5 dark:border-neutral-800">
+        <div className="flex items-baseline justify-between gap-4">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Encrypt & Embed</h1>
+          <span className="font-mono text-xs text-neutral-400 tabular-nums">01 / ENCODE</span>
+        </div>
+        <p className="mt-1.5 text-sm text-neutral-500 dark:text-neutral-400">
+          AES-128-CBC + PBKDF2-SHA256 encryption embedded into a lossless PNG image.
         </p>
-      </div>
+      </header>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-4">
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="space-y-5 lg:col-span-6">
           <DropZone
             file={file}
             previewUrl={previewUrl}
@@ -105,9 +107,9 @@ export function EncryptView() {
             }}
           />
 
-          <div className="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/70">
-            <p className="mb-3 text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
-              Steganography Algorithm
+          <div className="rounded-lg border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900/40">
+            <p className="mb-3 font-mono text-[11px] font-medium tracking-widest text-neutral-500 uppercase">
+              Algorithm
             </p>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {ALGORITHMS.map((algo) => {
@@ -117,19 +119,31 @@ export function EncryptView() {
                     key={algo.id}
                     type="button"
                     onClick={() => setMethod(algo.id)}
-                    className={`rounded-xl border p-3 text-left transition ${
+                    className={`rounded-md border p-3 text-left transition ${
                       active
-                        ? 'border-cyan-500 bg-cyan-500/10 ring-1 ring-cyan-500/40'
-                        : 'border-zinc-200 hover:border-zinc-300 dark:border-zinc-800 dark:hover:border-zinc-700'
+                        ? 'border-neutral-950 bg-neutral-950 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-950'
+                        : 'border-neutral-200 hover:border-neutral-400 dark:border-neutral-800 dark:hover:border-neutral-600'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-1">
+                    <div className="flex items-center justify-between">
                       <span className="text-sm font-semibold">{algo.name}</span>
-                      <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
-                        {algo.badge}
+                      <span
+                        className={`font-mono text-[10px] tabular-nums ${
+                          active ? 'text-red-500 dark:text-red-600' : 'text-neutral-400'
+                        }`}
+                      >
+                        {algo.tag}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{algo.desc}</p>
+                    <p
+                      className={`mt-1 text-xs ${
+                        active
+                          ? 'text-neutral-300 dark:text-neutral-600'
+                          : 'text-neutral-500 dark:text-neutral-400'
+                      }`}
+                    >
+                      {algo.desc}
+                    </p>
                   </button>
                 );
               })}
@@ -137,26 +151,28 @@ export function EncryptView() {
           </div>
         </div>
 
-        <div className="space-y-4">
-          <div className="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/70">
+        <div className="space-y-5 lg:col-span-6">
+          <div className="rounded-lg border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900/40">
             <div className="mb-2 flex items-center justify-between">
-              <label className="text-sm font-medium">Secret Message</label>
-              <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                {message.length} chars {maxChars > 0 ? `• ~${capacityPct.toFixed(1)}% capacity` : ''}
+              <label className="font-mono text-[11px] font-medium tracking-widest text-neutral-500 uppercase">
+                Secret Message
+              </label>
+              <span className="font-mono text-[11px] text-neutral-500 tabular-nums">
+                {message.length} chars{maxChars > 0 ? ` • ${capacityPct.toFixed(1)}%` : ''}
               </span>
             </div>
             <textarea
               rows={5}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="Type or paste the confidential message you want to hide..."
-              className="w-full resize-none rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-sm outline-none transition focus:border-cyan-500 dark:border-zinc-800 dark:bg-zinc-950"
+              placeholder="Enter confidential payload..."
+              className="w-full resize-none rounded-md border border-neutral-200 bg-neutral-50 p-3 text-sm outline-none transition focus:border-neutral-950 dark:border-neutral-800 dark:bg-neutral-950 dark:focus:border-neutral-200"
             />
             {dimensions && (
-              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
+              <div className="mt-2.5 h-1 w-full overflow-hidden bg-neutral-200 dark:bg-neutral-800">
                 <div
                   className={`h-full transition-all ${
-                    capacityPct > 85 ? 'bg-rose-500' : 'bg-cyan-500'
+                    capacityPct > 85 ? 'bg-red-600' : 'bg-neutral-950 dark:bg-white'
                   }`}
                   style={{ width: `${capacityPct}%` }}
                 />
@@ -164,10 +180,12 @@ export function EncryptView() {
             )}
           </div>
 
-          <div className="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/70">
+          <div className="rounded-lg border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900/40">
             <div className="mb-2 flex items-center justify-between">
-              <label className="text-sm font-medium">Encryption Password</label>
-              <span className="text-xs text-zinc-500 dark:text-zinc-400">{strength.label}</span>
+              <label className="font-mono text-[11px] font-medium tracking-widest text-neutral-500 uppercase">
+                Passphrase
+              </label>
+              <span className="font-mono text-[11px] text-neutral-500">{strength.label}</span>
             </div>
             <div className="relative">
               <input
@@ -175,18 +193,18 @@ export function EncryptView() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Minimum 4 characters"
-                className="w-full rounded-xl border border-zinc-200 bg-zinc-50 py-2.5 pr-10 pl-3 text-sm outline-none transition focus:border-cyan-500 dark:border-zinc-800 dark:bg-zinc-950"
+                className="min-h-[44px] w-full rounded-md border border-neutral-200 bg-neutral-50 py-2.5 pr-10 pl-3 text-sm outline-none transition focus:border-neutral-950 dark:border-neutral-800 dark:bg-neutral-950 dark:focus:border-neutral-200"
               />
               <button
                 type="button"
                 onClick={() => setShowPass((v) => !v)}
-                className="absolute top-1/2 right-3 -translate-y-1/2 text-zinc-400 hover:text-zinc-200"
+                className="absolute top-1/2 right-3 -translate-y-1/2 text-neutral-400 hover:text-neutral-900 dark:hover:text-white"
                 aria-label="Toggle password visibility"
               >
                 {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
-            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
+            <div className="mt-2.5 h-1 w-full overflow-hidden bg-neutral-200 dark:bg-neutral-800">
               <div
                 className={`h-full transition-all ${strength.color}`}
                 style={{ width: `${strength.score}%` }}
@@ -195,7 +213,7 @@ export function EncryptView() {
           </div>
 
           {error && (
-            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-400">
+            <div className="rounded-md border border-red-600/40 bg-red-600/5 px-4 py-3 text-sm text-red-600 dark:text-red-400">
               {error}
             </div>
           )}
@@ -204,36 +222,36 @@ export function EncryptView() {
             type="button"
             disabled={loading}
             onClick={handleEncrypt}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-500 px-5 py-3 text-sm font-semibold text-zinc-950 shadow-lg shadow-cyan-500/20 transition hover:bg-cyan-400 disabled:opacity-50"
+            className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-md bg-neutral-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:opacity-50 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200"
           >
             {loading ? <Sparkles className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
-            {loading ? 'Encrypting & Embedding...' : 'Encrypt & Generate PNG'}
+            {loading ? 'Processing...' : 'Encrypt & Generate PNG'}
           </button>
 
           {result && (
-            <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2 text-emerald-400">
-                  <CheckCircle2 className="h-5 w-5 shrink-0" />
+            <div className="rounded-lg border border-neutral-950 bg-white p-4 dark:border-neutral-200 dark:bg-neutral-900/60">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <CheckCircle2 className="h-5 w-5 shrink-0 text-red-600" />
                   <div>
-                    <p className="text-sm font-semibold">Encoded Successfully</p>
-                    <p className="text-xs text-zinc-400">
-                      PSNR: {result.psnr.toFixed(2)} dB • Capacity: {result.capacityUsed.toFixed(2)}%
+                    <p className="text-sm font-semibold">Encoded PNG Ready</p>
+                    <p className="font-mono text-[11px] text-neutral-500 tabular-nums">
+                      PSNR {result.psnr.toFixed(2)} dB • {result.capacityUsed.toFixed(2)}% used
                     </p>
                   </div>
                 </div>
                 <a
                   href={result.dataUrl}
                   download={result.fileName}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md bg-red-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-red-700"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  Save PNG
+                  Download PNG
                 </a>
               </div>
-              <p className="mt-2 flex items-center gap-1.5 text-[11px] text-zinc-400">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-                Tip: On mobile messaging apps, send as a File/Document to avoid lossy compression.
+              <p className="mt-3 flex items-center gap-1.5 border-t border-neutral-100 pt-2.5 text-[11px] text-neutral-500 dark:border-neutral-800">
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                Send as a File/Document on messaging apps to prevent lossy compression.
               </p>
             </div>
           )}

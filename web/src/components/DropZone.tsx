@@ -17,8 +17,8 @@ export function DropZone({
   dimensions,
   onSelect,
   onClear,
-  label = 'Drop an image here or tap to browse',
-  hint = 'Supports PNG, JPG, BMP, WebP • Processed 100% on-device',
+  label = 'Select or drop cover image',
+  hint = 'PNG, JPG, BMP, WebP • Processed locally',
 }: DropZoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -42,10 +42,10 @@ export function DropZone({
         setDragging(false);
         handleFiles(e.dataTransfer.files);
       }}
-      className={`group relative cursor-pointer overflow-hidden rounded-2xl border-2 border-dashed transition-all ${
+      className={`group relative cursor-pointer overflow-hidden rounded-lg border transition-colors ${
         dragging
-          ? 'border-cyan-400 bg-cyan-500/10'
-          : 'border-zinc-300 bg-white hover:border-cyan-500/60 dark:border-zinc-700 dark:bg-zinc-900/60 dark:hover:border-cyan-400/60'
+          ? 'border-red-600 bg-red-600/5'
+          : 'border-neutral-200 bg-white hover:border-neutral-400 dark:border-neutral-800 dark:bg-neutral-900/40 dark:hover:border-neutral-600'
       }`}
     >
       <input
@@ -57,24 +57,26 @@ export function DropZone({
       />
 
       {previewUrl && file ? (
-        <div className="relative flex flex-col items-center gap-3 p-4">
-          <img
-            src={previewUrl}
-            alt="Preview"
-            className="max-h-56 w-auto rounded-xl object-contain shadow-md"
-          />
-          <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-            <span className="max-w-[220px] truncate font-medium text-zinc-800 dark:text-zinc-200">
+        <div className="relative flex flex-col gap-3 p-4">
+          <div className="flex items-center justify-center rounded-md border border-neutral-100 bg-neutral-50 p-3 dark:border-neutral-800 dark:bg-neutral-950">
+            <img
+              src={previewUrl}
+              alt="Preview"
+              className="max-h-52 w-auto object-contain"
+            />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 pt-2.5 font-mono text-[11px] text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
+            <span className="max-w-[200px] truncate font-medium text-neutral-900 dark:text-neutral-100">
               {file.name}
             </span>
-            {dimensions && (
-              <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 dark:bg-zinc-800">
-                {dimensions.width} × {dimensions.height}
-              </span>
-            )}
-            <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 dark:bg-zinc-800">
-              {(file.size / 1024).toFixed(1)} KB
-            </span>
+            <div className="flex items-center gap-3 tabular-nums">
+              {dimensions && (
+                <span>
+                  {dimensions.width}×{dimensions.height}
+                </span>
+              )}
+              <span>{(file.size / 1024).toFixed(1)} KB</span>
+            </div>
           </div>
           {onClear && (
             <button
@@ -83,20 +85,20 @@ export function DropZone({
                 e.stopPropagation();
                 onClear();
               }}
-              className="absolute top-3 right-3 rounded-full bg-zinc-900/75 p-1.5 text-white transition hover:bg-rose-600"
+              className="absolute top-3 right-3 flex h-7 w-7 items-center justify-center rounded-md border border-neutral-200 bg-white/90 text-neutral-700 transition hover:border-red-600 hover:text-red-600 dark:border-neutral-700 dark:bg-neutral-900/90 dark:text-neutral-300"
               aria-label="Remove image"
             >
-              <X className="h-4 w-4" />
+              <X className="h-3.5 w-3.5" />
             </button>
           )}
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center gap-2.5 px-6 py-10 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-500/10 text-cyan-500 transition group-hover:scale-105">
-            <ImagePlus className="h-6 w-6" />
+        <div className="flex flex-col items-center justify-center gap-2 px-6 py-12 text-center">
+          <div className="flex h-10 w-10 items-center justify-center rounded-md border border-neutral-200 bg-neutral-50 text-neutral-700 transition group-hover:border-neutral-900 group-hover:text-neutral-950 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300 dark:group-hover:border-neutral-500 dark:group-hover:text-white">
+            <ImagePlus className="h-5 w-5" />
           </div>
-          <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200">{label}</p>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">{hint}</p>
+          <p className="mt-1 text-sm font-medium">{label}</p>
+          <p className="font-mono text-[11px] text-neutral-500 dark:text-neutral-400">{hint}</p>
         </div>
       )}
     </div>

@@ -37,7 +37,7 @@ export function DecryptView() {
 
   const handleDecrypt = async () => {
     if (!file) return setError('Please select an encrypted PNG image.');
-    if (!password) return setError('Please enter the decryption password.');
+    if (!password) return setError('Please enter the decryption passphrase.');
 
     setLoading(true);
     setError(null);
@@ -71,22 +71,25 @@ export function DecryptView() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'decrypted_message.txt';
+    a.download = 'stegnogram_message.txt';
     a.click();
     URL.revokeObjectURL(url);
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Decrypt Hidden Message</h1>
-        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-          Extract and decrypt hidden messages from PNG images created by Steganography Pro.
+    <div className="mx-auto max-w-5xl space-y-8">
+      <header className="border-b border-neutral-200 pb-5 dark:border-neutral-800">
+        <div className="flex items-baseline justify-between gap-4">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Decrypt & Extract</h1>
+          <span className="font-mono text-xs text-neutral-400 tabular-nums">02 / DECODE</span>
+        </div>
+        <p className="mt-1.5 text-sm text-neutral-500 dark:text-neutral-400">
+          Extract and decrypt hidden payloads from lossless PNG images.
         </p>
-      </div>
+      </header>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-4">
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="space-y-5 lg:col-span-6">
           <DropZone
             file={file}
             previewUrl={previewUrl}
@@ -98,25 +101,27 @@ export function DecryptView() {
               setDimensions(null);
               setDecodedText(null);
             }}
-            label="Drop encrypted PNG or tap to browse"
-            hint="Use lossless PNGs (compatible with desktop & mobile)"
+            label="Select or drop encrypted PNG"
+            hint="Lossless PNG required to preserve pixel LSBs"
           />
 
-          <div className="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/70">
-            <label className="mb-2 block text-sm font-medium">Decryption Password</label>
+          <div className="rounded-lg border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900/40">
+            <label className="mb-2 block font-mono text-[11px] font-medium tracking-widest text-neutral-500 uppercase">
+              Passphrase
+            </label>
             <div className="relative">
               <input
                 type={showPass ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleDecrypt()}
-                placeholder="Enter the password used to encrypt"
-                className="w-full rounded-xl border border-zinc-200 bg-zinc-50 py-2.5 pr-10 pl-3 text-sm outline-none transition focus:border-cyan-500 dark:border-zinc-800 dark:bg-zinc-950"
+                placeholder="Enter decryption passphrase"
+                className="min-h-[44px] w-full rounded-md border border-neutral-200 bg-neutral-50 py-2.5 pr-10 pl-3 text-sm outline-none transition focus:border-neutral-950 dark:border-neutral-800 dark:bg-neutral-950 dark:focus:border-neutral-200"
               />
               <button
                 type="button"
                 onClick={() => setShowPass((v) => !v)}
-                className="absolute top-1/2 right-3 -translate-y-1/2 text-zinc-400 hover:text-zinc-200"
+                className="absolute top-1/2 right-3 -translate-y-1/2 text-neutral-400 hover:text-neutral-900 dark:hover:text-white"
                 aria-label="Toggle password visibility"
               >
                 {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -125,7 +130,7 @@ export function DecryptView() {
           </div>
 
           {error && (
-            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-400">
+            <div className="rounded-md border border-red-600/40 bg-red-600/5 px-4 py-3 text-sm text-red-600 dark:text-red-400">
               {error}
             </div>
           )}
@@ -134,44 +139,46 @@ export function DecryptView() {
             type="button"
             disabled={loading}
             onClick={handleDecrypt}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-500 px-5 py-3 text-sm font-semibold text-zinc-950 shadow-lg shadow-cyan-500/20 transition hover:bg-cyan-400 disabled:opacity-50"
+            className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-md bg-neutral-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:opacity-50 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200"
           >
             <Unlock className="h-4 w-4" />
-            {loading ? 'Extracting & Decrypting...' : 'Reveal Message'}
+            {loading ? 'Extracting...' : 'Reveal Hidden Message'}
           </button>
         </div>
 
-        <div className="flex flex-col rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900/70">
-          <div className="mb-3 flex items-center justify-between">
-            <span className="text-sm font-semibold">Extracted Message</span>
+        <div className="flex flex-col rounded-lg border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-900/40 lg:col-span-6">
+          <div className="mb-3 flex items-center justify-between border-b border-neutral-100 pb-3 dark:border-neutral-800">
+            <span className="font-mono text-[11px] font-medium tracking-widest text-neutral-500 uppercase">
+              Extracted Output
+            </span>
             {decodedText !== null && (
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
+                  className="inline-flex items-center gap-1 rounded-md border border-neutral-200 px-2.5 py-1 text-xs font-medium transition hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
                 >
-                  {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                  {copied ? <Check className="h-3.5 w-3.5 text-red-600" /> : <Copy className="h-3.5 w-3.5" />}
                   {copied ? 'Copied' : 'Copy'}
                 </button>
                 <button
                   type="button"
                   onClick={handleDownloadTxt}
-                  className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
+                  className="inline-flex items-center gap-1 rounded-md border border-neutral-200 px-2.5 py-1 text-xs font-medium transition hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  Save .txt
+                  .TXT
                 </button>
               </div>
             )}
           </div>
 
-          <div className="flex-1 rounded-xl border border-zinc-200 bg-zinc-50 p-4 font-mono text-sm whitespace-pre-wrap dark:border-zinc-800 dark:bg-zinc-950">
+          <div className="min-h-[240px] flex-1 rounded-md border border-neutral-200 bg-neutral-50 p-4 font-mono text-sm whitespace-pre-wrap dark:border-neutral-800 dark:bg-neutral-950">
             {decodedText !== null ? (
               decodedText
             ) : (
-              <span className="font-sans text-zinc-400">
-                Your decrypted secret message will appear here...
+              <span className="font-sans text-neutral-400">
+                Decrypted payload will appear here...
               </span>
             )}
           </div>
