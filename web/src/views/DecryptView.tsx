@@ -142,7 +142,7 @@ export function DecryptView() {
 
           <div className="rounded-2xl border border-neutral-800 bg-black p-5 text-white">
             <label className="mb-2 block font-mono text-[11px] font-medium tracking-widest text-neutral-400 uppercase">
-              Password (Optional)
+              Password (If Protected)
             </label>
             <div className="relative">
               <input
