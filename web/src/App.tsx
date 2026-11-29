@@ -1,6 +1,5 @@
 import { ChevronDown, Layers, Lock, Menu, Search, Unlock, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { StegnogramLogo } from './components/Logo';
 import { AnalysisView } from './views/AnalysisView';
 import { BatchView } from './views/BatchView';
 import { DecryptView } from './views/DecryptView';
@@ -51,12 +50,9 @@ export function App() {
             <button
               type="button"
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-              className="flex items-center gap-3 text-white transition hover:opacity-80"
+              className="font-mono text-xs font-semibold tracking-[0.22em] text-white uppercase transition hover:opacity-80"
             >
-              <StegnogramLogo className="h-7 w-7" />
-              <span className="hidden font-mono text-xs tracking-[0.22em] text-neutral-400 uppercase sm:inline">
-                Stegnogram
-              </span>
+              SteganoGram
             </button>
 
             <div className="flex items-center gap-6">
@@ -68,9 +64,8 @@ export function App() {
                       key={tab.id}
                       type="button"
                       onClick={() => enterWorkspace(tab.id)}
-                      className={`relative pb-1.5 text-xs font-medium tracking-[0.18em] transition ${
-                        active ? 'text-white' : 'text-neutral-400 hover:text-white'
-                      }`}
+                      className={`relative pb-1.5 text-xs font-medium tracking-[0.18em] transition ${active ? 'text-white' : 'text-neutral-400 hover:text-white'
+                        }`}
                     >
                       {tab.label}
                       {active && (
@@ -84,7 +79,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setMenuOpen((o) => !o)}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-neutral-800 bg-neutral-950 text-white transition hover:border-[#B8FF00] hover:text-[#B8FF00]"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-neutral-800 bg-neutral-950 text-white transition hover:border-[#B8FF00] hover:text-[#B8FF00] md:hidden"
                 aria-label="Open module menu"
               >
                 {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
@@ -103,11 +98,10 @@ export function App() {
                     key={tab.id}
                     type="button"
                     onClick={() => enterWorkspace(tab.id)}
-                    className={`flex items-center justify-between rounded-xl px-3.5 py-3 text-left text-xs font-semibold tracking-wider transition ${
-                      active
+                    className={`flex items-center justify-between rounded-xl px-3.5 py-3 text-left text-xs font-semibold tracking-wider transition ${active
                         ? 'bg-[#B8FF00] text-black'
                         : 'bg-neutral-900 text-neutral-300 hover:bg-neutral-800 hover:text-white'
-                    }`}
+                      }`}
                   >
                     <span className="flex items-center gap-2">
                       <Icon className="h-3.5 w-3.5" />
@@ -122,56 +116,54 @@ export function App() {
 
           {/* Curtain Bottom-Left Title (matches reference layout) */}
           <div className="mt-16 flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
-            <div>
-              <h1 className="text-2xl font-light tracking-[0.28em] text-white uppercase sm:text-4xl md:text-5xl">
-                S T E G A N O G R A M
-              </h1>
-              <p className="mt-2.5 font-mono text-[11px] tracking-[0.24em] text-neutral-400 uppercase sm:text-xs">
-                CLIENT-SIDE EDITION • ZERO-UPLOAD AES + LSB
-              </p>
-            </div>
+                <div className="text-left">
+                  <h1 className="text-2xl font-light tracking-[0.2em] text-white uppercase sm:text-4xl sm:tracking-[0.24em] md:text-5xl">
+                    STEGANOGRAM
+                  </h1>
+                    <p className="mt-2.5 font-mono text-[11px] tracking-[0.2em] text-neutral-400 uppercase sm:text-xs">
+                      CLIENT-SIDE EDITION • ZERO-UPLOAD AES + LSB
+                    </p>
+                </div>
 
+                <button
+                  type="button"
+                  onClick={() => enterWorkspace()}
+                  className="inline-flex w-fit items-center gap-2 rounded-full border border-neutral-800 bg-neutral-950 px-5 py-2.5 font-mono text-[11px] tracking-[0.18em] text-[#B8FF00] uppercase transition hover:border-[#B8FF00] hover:bg-[#B8FF00] hover:text-black"
+                >
+                  Enter Workspace
+                  <ChevronDown className="h-3.5 w-3.5" />
+                </button>
+            </div>
+          </div>
+
+          {/* Scroll Cue on Acid Lime Backdrop */}
+          <div className="flex flex-1 flex-col items-center justify-center py-8">
             <button
               type="button"
               onClick={() => enterWorkspace()}
-              className="inline-flex w-fit items-center gap-2 rounded-full border border-neutral-800 bg-neutral-950 px-5 py-2.5 font-mono text-[11px] tracking-[0.18em] text-[#B8FF00] uppercase transition hover:border-[#B8FF00] hover:bg-[#B8FF00] hover:text-black"
+              aria-label="Scroll down to workspace"
+              className="animate-scroll-cue group flex flex-col items-center gap-2 text-black/80 transition hover:text-black"
             >
-              Enter Workspace
-              <ChevronDown className="h-3.5 w-3.5" />
+              <div className="flex h-10 w-6 items-start justify-center rounded-full border-2 border-black/70 p-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-black" />
+              </div>
+              <ChevronDown className="h-4 w-4" />
             </button>
           </div>
-        </div>
-
-        {/* Scroll Cue on Acid Lime Backdrop */}
-        <div className="flex flex-1 flex-col items-center justify-center py-8">
-          <button
-            type="button"
-            onClick={() => enterWorkspace()}
-            aria-label="Scroll down to workspace"
-            className="animate-scroll-cue group flex flex-col items-center gap-2 text-black/80 transition hover:text-black"
-          >
-            <div className="flex h-10 w-6 items-start justify-center rounded-full border-2 border-black/70 p-1.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-black" />
-            </div>
-            <ChevronDown className="h-4 w-4" />
-          </button>
-        </div>
       </section>
 
       {/* Sticky Compact Bar (appears after black sheet scrolls up) */}
       <div
-        className={`fixed top-0 right-0 left-0 z-30 border-b border-black/15 bg-black/95 px-4 py-3 text-white backdrop-blur transition-all duration-300 sm:px-8 ${
-          showStickyNav ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-full opacity-0'
-        }`}
+        className={`fixed top-0 right-0 left-0 z-30 border-b border-black/15 bg-black/95 px-4 py-3 text-white backdrop-blur transition-all duration-300 sm:px-8 ${showStickyNav ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-full opacity-0'
+          }`}
       >
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="flex items-center gap-2.5 text-white hover:opacity-80"
+            className="font-mono text-xs font-semibold tracking-[0.2em] text-white uppercase hover:opacity-80"
           >
-            <StegnogramLogo className="h-6 w-6" />
-            <span className="font-mono text-xs tracking-[0.2em] uppercase">Stegnogram</span>
+            SteganoGram
           </button>
 
           <nav className="hidden items-center gap-6 md:flex">
@@ -182,9 +174,8 @@ export function App() {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`relative pb-1 text-xs font-medium tracking-[0.16em] transition ${
-                    active ? 'text-[#B8FF00]' : 'text-neutral-400 hover:text-white'
-                  }`}
+                  className={`relative pb-1 text-xs font-medium tracking-[0.16em] transition ${active ? 'text-[#B8FF00]' : 'text-neutral-400 hover:text-white'
+                    }`}
                 >
                   {tab.label}
                   {active && <span className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#B8FF00]" />}
@@ -217,11 +208,10 @@ export function App() {
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold tracking-wider uppercase transition ${
-                      active
+                    className={`inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold tracking-wider uppercase transition ${active
                         ? 'bg-black text-[#B8FF00]'
                         : 'border border-black/20 bg-black/5 text-black hover:bg-black/10'
-                    }`}
+                      }`}
                   >
                     <Icon className="h-3.5 w-3.5" />
                     {tab.label}
@@ -254,9 +244,8 @@ export function App() {
               key={tab.id}
               type="button"
               onClick={() => enterWorkspace(tab.id)}
-              className={`relative flex min-h-[56px] flex-col items-center justify-center gap-1 text-[10px] font-semibold tracking-wider uppercase transition ${
-                active ? 'text-[#B8FF00]' : 'text-neutral-400'
-              }`}
+              className={`relative flex min-h-[56px] flex-col items-center justify-center gap-1 text-[10px] font-semibold tracking-wider uppercase transition ${active ? 'text-[#B8FF00]' : 'text-neutral-400'
+                }`}
             >
               {active && <span className="absolute top-0 right-4 left-4 h-0.5 bg-[#B8FF00]" />}
               <Icon className="h-4 w-4" />
