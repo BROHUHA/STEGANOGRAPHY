@@ -167,7 +167,7 @@ export function EncryptView() {
         </div>
 
         <div className="grid gap-6 lg:grid-cols-12">
-          <div className="space-y-5 lg:col-span-6">
+          <div className="min-w-0 space-y-5 lg:col-span-6">
             <DropZone
               file={file}
               previewUrl={previewUrl}
@@ -223,7 +223,7 @@ export function EncryptView() {
             </div>
           </div>
 
-          <div className="space-y-5 lg:col-span-6">
+          <div className="min-w-0 space-y-5 lg:col-span-6">
             <div className="rounded-2xl border border-neutral-800 bg-black p-5 text-white">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="inline-flex rounded-full border border-neutral-800 bg-neutral-950 p-0.5">

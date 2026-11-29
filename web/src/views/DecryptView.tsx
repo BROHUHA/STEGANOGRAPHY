@@ -123,7 +123,7 @@ export function DecryptView() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className="space-y-5 lg:col-span-6">
+        <div className="min-w-0 space-y-5 lg:col-span-6">
           <DropZone
             file={file}
             previewUrl={previewUrl}
@@ -181,7 +181,7 @@ export function DecryptView() {
           </button>
         </div>
 
-        <div className="flex flex-col rounded-2xl border border-neutral-800 bg-black p-5 text-white lg:col-span-6">
+        <div className="flex min-w-0 flex-col rounded-2xl border border-neutral-800 bg-black p-4 text-white sm:p-5 lg:col-span-6">
           <div className="mb-3 flex items-center justify-between border-b border-neutral-800 pb-3">
             <span className="font-mono text-[11px] font-medium tracking-widest text-neutral-400 uppercase">
               Extracted Output

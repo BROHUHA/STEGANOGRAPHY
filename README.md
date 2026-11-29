@@ -5,7 +5,7 @@
 Hide encrypted text, files, and audio payloads inside lossless media directly in your browser with zero server uploads, or run the Python PyQt6 desktop application locally.
 
 - **Repository:** https://github.com/BROHUHA/STEGANOGRAPHY
-- **Live Web App (Vercel):** https://steganography.vercel.app (update with your assigned Vercel domain if different)
+- **Live Web App (Vercel):** https://steganographer.vercel.app
 
 ---
 

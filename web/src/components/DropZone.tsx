@@ -57,16 +57,16 @@ export function DropZone({
       />
 
       {previewUrl && file ? (
-        <div className="relative flex flex-col gap-3 p-4">
-          <div className="flex items-center justify-center rounded-xl border border-neutral-800 bg-neutral-950 p-3">
+        <div className="relative flex min-w-0 flex-col gap-3 p-3.5 sm:p-4">
+          <div className="flex items-center justify-center overflow-hidden rounded-xl border border-neutral-800 bg-neutral-950 p-2.5 sm:p-3">
             <img
               src={previewUrl}
               alt="Preview"
-              className="max-h-52 w-auto object-contain"
+              className="h-auto max-h-44 w-full object-contain sm:max-h-52"
             />
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-800 pt-2.5 font-mono text-[11px] text-neutral-400">
-            <span className="max-w-[200px] truncate font-medium text-white">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-neutral-800 pt-2.5 font-mono text-[11px] text-neutral-400">
+            <span className="min-w-0 flex-1 truncate font-medium text-white">
               {file.name}
             </span>
             <div className="flex items-center gap-3 tabular-nums">

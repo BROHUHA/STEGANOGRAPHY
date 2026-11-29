@@ -40,34 +40,53 @@ export function FilePreview({ name, type, size, url, blob, tall = false }: FileP
   const textSnippet = isText && blob && loadedSnippet?.blob === blob ? loadedSnippet.text : null;
 
   return (
-    <div className="flex w-full flex-1 flex-col justify-between gap-2.5">
+    <div className="flex w-full min-w-0 flex-1 flex-col justify-between gap-2.5 overflow-hidden">
       {isImage && (
-        <div className="flex flex-1 items-center justify-center rounded-lg border border-neutral-800 bg-black p-2">
+        <div className="flex w-full min-w-0 flex-1 items-center justify-center overflow-hidden rounded-lg border border-neutral-800 bg-black p-2">
           <img
             src={url}
             alt={name}
-            className={`w-full rounded object-contain ${tall ? 'max-h-72' : 'max-h-40'}`}
+            className={`h-auto max-w-full rounded object-contain ${
+              tall ? 'max-h-56 sm:max-h-72' : 'max-h-36 sm:max-h-40'
+            }`}
           />
         </div>
       )}
 
       {isPdf && (
-        <iframe
-          src={url}
-          title={name}
-          className={`w-full flex-1 rounded-lg border border-neutral-800 bg-white ${
-            tall ? 'min-h-[260px]' : 'h-44'
-          }`}
-        />
+        <div className="w-full min-w-0 flex-1 overflow-hidden rounded-lg border border-neutral-800 bg-neutral-900">
+          <iframe
+            src={url}
+            title={name}
+            className={`hidden w-full bg-white sm:block ${
+              tall ? 'h-64 sm:min-h-[260px]' : 'h-44'
+            }`}
+          />
+          <div className="flex items-center justify-between gap-2 px-3 py-4 sm:hidden">
+            <div className="flex min-w-0 items-center gap-2">
+              <FileText className="h-5 w-5 shrink-0 text-[#B8FF00]" />
+              <span className="truncate font-mono text-xs text-neutral-300">PDF Document</span>
+            </div>
+            <a
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className="shrink-0 rounded-full bg-[#B8FF00] px-3 py-1 font-mono text-[10px] font-bold text-black uppercase"
+            >
+              Open PDF
+            </a>
+          </div>
+        </div>
       )}
 
       {isAudio && (
-        <div className="flex flex-1 items-center">
+        <div className="flex w-full min-w-0 flex-1 items-center">
           <audio
             controls
             src={url}
             onClick={(e) => e.stopPropagation()}
-            className="w-full"
+            className="w-full max-w-full"
           />
         </div>
       )}
@@ -77,16 +96,16 @@ export function FilePreview({ name, type, size, url, blob, tall = false }: FileP
           controls
           src={url}
           onClick={(e) => e.stopPropagation()}
-          className={`w-full flex-1 rounded-lg border border-neutral-800 bg-black ${
-            tall ? 'max-h-72' : 'max-h-44'
+          className={`w-full max-w-full flex-1 rounded-lg border border-neutral-800 bg-black ${
+            tall ? 'max-h-56 sm:max-h-72' : 'max-h-36 sm:max-h-44'
           }`}
         />
       )}
 
       {isText && textSnippet !== null && (
         <pre
-          className={`w-full flex-1 overflow-auto rounded-lg border border-neutral-800 bg-black p-3 text-left font-mono text-[11px] whitespace-pre-wrap text-neutral-300 ${
-            tall ? 'max-h-72 min-h-[180px]' : 'max-h-36'
+          className={`w-full max-w-full flex-1 overflow-auto rounded-lg border border-neutral-800 bg-black p-3 text-left font-mono text-[11px] break-words whitespace-pre-wrap text-neutral-300 ${
+            tall ? 'max-h-56 min-h-[140px] sm:max-h-72' : 'max-h-36'
           }`}
         >
           {textSnippet}
@@ -95,14 +114,14 @@ export function FilePreview({ name, type, size, url, blob, tall = false }: FileP
       )}
 
       {!isImage && !isPdf && !isAudio && !isVideo && textSnippet === null && (
-        <div className="flex items-center justify-center gap-2.5 rounded-lg border border-neutral-800 bg-black px-3 py-4 text-neutral-300">
+        <div className="flex min-w-0 items-center justify-center gap-2.5 rounded-lg border border-neutral-800 bg-black px-3 py-4 text-neutral-300">
           <FileText className="h-5 w-5 shrink-0 text-[#B8FF00]" />
           <span className="truncate font-mono text-xs">{type || 'application/octet-stream'}</span>
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-neutral-400">
-        <span className="truncate font-medium text-white">{name}</span>
+      <div className="flex min-w-0 items-center justify-between gap-2 font-mono text-[11px] text-neutral-400">
+        <span className="min-w-0 truncate font-medium text-white">{name}</span>
         <span className="shrink-0 tabular-nums">{(size / 1024).toFixed(1)} KB</span>
       </div>
     </div>
