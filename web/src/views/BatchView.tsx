@@ -2,6 +2,7 @@ import JSZip from 'jszip';
 import { Archive, CheckCircle2, FolderPlus, Loader2, Trash2, XCircle } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { encryptMessage } from '../lib/crypto';
+import { GuideButton } from '../components/GuideModal';
 import { encodeMessage, type StegoMethod } from '../lib/steganography';
 
 interface BatchItem {
@@ -77,18 +78,34 @@ export function BatchView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-black sm:text-3xl">
+          <h2 className="text-xl font-bold tracking-tight text-black sm:text-3xl">
             Batch Processing
           </h2>
-          <p className="mt-1 text-sm text-black/75">
+          <p className="mt-1 text-xs text-black/75 sm:text-sm">
             Embed the same encrypted payload across multiple images and export as a ZIP archive.
           </p>
         </div>
-        <span className="font-mono text-xs font-bold tracking-widest text-black/70 tabular-nums">
-          04 / BATCH
-        </span>
+        <GuideButton
+          code="04"
+          title="Batch Processing"
+          summary="Embeds the same encrypted message across multiple cover images in one go."
+          steps={[
+            {
+              step: 'STEP 01',
+              title: 'Fresh Salt Per Image',
+              detail:
+                'Each image receives a uniquely salted AES-encrypted payload so identical messages produce different bitstreams.',
+            },
+            {
+              step: 'STEP 02',
+              title: 'Client-Side ZIP Packaging',
+              detail:
+                'All encoded lossless PNGs are bundled directly in memory into a single stegnogram_batch.zip download.',
+            },
+          ]}
+        />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">

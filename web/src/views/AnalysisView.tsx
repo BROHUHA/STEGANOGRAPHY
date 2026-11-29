@@ -1,6 +1,7 @@
 import { Activity, AlertTriangle, CheckCircle2, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { DropZone } from '../components/DropZone';
+import { GuideButton } from '../components/GuideModal';
 import { analyzeImage, type AnalysisReport } from '../lib/steganalysis';
 
 export function AnalysisView() {
@@ -40,18 +41,40 @@ export function AnalysisView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-black sm:text-3xl">
+          <h2 className="text-xl font-bold tracking-tight text-black sm:text-3xl">
             Steganalysis
           </h2>
-          <p className="mt-1 text-sm text-black/75">
+          <p className="mt-1 text-xs text-black/75 sm:text-sm">
             Statistical inspection using Chi-Square, LSB uniformity, and Shannon Entropy.
           </p>
         </div>
-        <span className="font-mono text-xs font-bold tracking-widest text-black/70 tabular-nums">
-          03 / INSPECT
-        </span>
+        <GuideButton
+          code="03"
+          title="Steganalysis Inspection"
+          summary="Runs three statistical tests on the image pixels to detect signs of hidden data."
+          steps={[
+            {
+              step: 'M1',
+              title: 'Chi-Square Distribution',
+              detail:
+                'Compares observed RGB byte frequencies against a uniform distribution. Scores above 50 indicate potential manipulation.',
+            },
+            {
+              step: 'M2',
+              title: 'LSB Uniformity',
+              detail:
+                'Measures how close the 0/1 bit ratio in the least-significant-bit plane is to 50/50—encrypted payloads create high bit uniformity.',
+            },
+            {
+              step: 'M3',
+              title: 'Shannon Entropy',
+              detail:
+                'Calculates grayscale histogram entropy. Natural photos typically fall between 7.30 and 7.90.',
+            },
+          ]}
+        />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">

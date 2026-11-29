@@ -1,6 +1,7 @@
 import { CheckCircle2, Download, Eye, EyeOff, Lock, ShieldCheck, Sparkles } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { DropZone } from '../components/DropZone';
+import { GuideButton } from '../components/GuideModal';
 import { encryptMessage, getPasswordStrength } from '../lib/crypto';
 import { encodeMessage, getMaxChars, loadImageToCanvas, type StegoMethod } from '../lib/steganography';
 
@@ -82,18 +83,41 @@ export function EncryptView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-black sm:text-3xl">
+          <h2 className="text-xl font-bold tracking-tight text-black sm:text-3xl">
             Encrypt & Embed
           </h2>
-          <p className="mt-1 text-sm text-black/75">
+          <p className="mt-1 text-xs text-black/75 sm:text-sm">
             AES-128-CBC + PBKDF2-SHA256 encryption embedded into a lossless PNG.
           </p>
         </div>
-        <span className="font-mono text-xs font-bold tracking-widest text-black/70 tabular-nums">
-          01 / ENCODE
-        </span>
+        <GuideButton
+          code="01"
+          title="Encrypt & Embed"
+          summary="Everything runs locally in your browser—no image or password ever leaves your device."
+          steps={[
+            {
+              step: 'STEP 01',
+              title: 'Password Encryption',
+              detail:
+                'Your text is encrypted with AES-128-CBC + HMAC-SHA256 using a key derived via PBKDF2-SHA256 (100,000 iterations) and a random 16-byte salt.',
+            },
+            {
+              step: 'STEP 02',
+              title: 'Pixel Bit Embedding',
+              detail:
+                'The encrypted payload + delimiter is converted to binary and hidden inside the RGB pixel channels using LSB, LSB Matching, or PVD.',
+            },
+            {
+              step: 'STEP 03',
+              title: 'Lossless PNG Export',
+              detail:
+                'The modified pixels are exported as an uncompressed lossless PNG so every hidden bit stays intact.',
+            },
+          ]}
+          note="Tip: When sharing on WhatsApp or Telegram, send the PNG as a Document/File—normal photo compression destroys hidden bits."
+        />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">

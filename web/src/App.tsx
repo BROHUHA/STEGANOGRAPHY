@@ -82,7 +82,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-[140vh] bg-[#B8FF00] text-neutral-950">
+    <div className="bg-[#B8FF00] text-neutral-950">
       {/* Fixed Black Shade that smoothly moves upward on scroll and stops as the rounded-bottom Navbar */}
       <header
         style={{ height: `${currentHeight}px` }}
@@ -182,14 +182,14 @@ export function App() {
       {/* Main Workspace Section placed BEHIND the Black Shade, revealed smoothly as shade moves upward */}
       <main
         style={{
-          paddingTop: `${COLLAPSE_SCROLL + NAV_HEIGHT + 28}px`,
+          paddingTop: `${COLLAPSE_SCROLL + NAV_HEIGHT + 24}px`,
           opacity: mainReveal,
           transform: `translateY(${(1 - mainReveal) * 28}px)`,
           pointerEvents: eased < 0.35 ? 'none' : 'auto',
         }}
-        className="relative z-10 px-4 pb-28 will-change-transform sm:px-8 md:pb-20"
+        className="relative z-10 px-4 pb-24 will-change-transform sm:px-8 md:pb-10"
       >
-        <div className="mx-auto max-w-6xl">
+        <div className="mx-auto flex min-h-[calc(100dvh-120px)] max-w-6xl flex-col justify-start">
           {activeTab === 'encrypt' && <EncryptView />}
           {activeTab === 'decrypt' && <DecryptView />}
           {activeTab === 'analyze' && <AnalysisView />}

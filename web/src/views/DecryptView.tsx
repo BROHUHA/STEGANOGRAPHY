@@ -1,6 +1,7 @@
 import { Check, Copy, Download, Eye, EyeOff, Unlock } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { DropZone } from '../components/DropZone';
+import { GuideButton } from '../components/GuideModal';
 import { decryptMessage } from '../lib/crypto';
 import { decodeMessage, loadImageToCanvas } from '../lib/steganography';
 
@@ -78,18 +79,35 @@ export function DecryptView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-black sm:text-3xl">
+          <h2 className="text-xl font-bold tracking-tight text-black sm:text-3xl">
             Decrypt & Extract
           </h2>
-          <p className="mt-1 text-sm text-black/75">
+          <p className="mt-1 text-xs text-black/75 sm:text-sm">
             Extract and decrypt hidden payloads from lossless PNG images.
           </p>
         </div>
-        <span className="font-mono text-xs font-bold tracking-widest text-black/70 tabular-nums">
-          02 / DECODE
-        </span>
+        <GuideButton
+          code="02"
+          title="Decrypt & Extract"
+          summary="Extracts the hidden bitstream from a lossless PNG and verifies the password locally."
+          steps={[
+            {
+              step: 'STEP 01',
+              title: 'LSB Bitstream Extraction',
+              detail:
+                'Reads the least significant bit of each RGB channel sequentially until the end-of-message marker is found.',
+            },
+            {
+              step: 'STEP 02',
+              title: 'Key Derivation & HMAC Check',
+              detail:
+                'Extracts the 16-byte salt, derives the decryption key with your password, and verifies the HMAC signature before revealing text.',
+            },
+          ]}
+          note="Only lossless PNGs preserve the exact pixel bits. Screenshots or JPEG re-saves will corrupt the hidden payload."
+        />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">
