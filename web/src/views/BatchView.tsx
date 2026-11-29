@@ -76,21 +76,25 @@ export function BatchView() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8">
-      <header className="border-b border-neutral-200 pb-5 dark:border-neutral-800">
-        <div className="flex items-baseline justify-between gap-4">
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Batch Processing</h1>
-          <span className="font-mono text-xs text-neutral-400 tabular-nums">04 / BATCH</span>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight text-black sm:text-3xl">
+            Batch Processing
+          </h2>
+          <p className="mt-1 text-sm text-black/75">
+            Embed the same encrypted payload across multiple images and export as a ZIP archive.
+          </p>
         </div>
-        <p className="mt-1.5 text-sm text-neutral-500 dark:text-neutral-400">
-          Embed the same encrypted payload across multiple images and export as a ZIP archive.
-        </p>
-      </header>
+        <span className="font-mono text-xs font-bold tracking-widest text-black/70 tabular-nums">
+          04 / BATCH
+        </span>
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className="rounded-lg border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900/40 lg:col-span-6">
-          <div className="mb-3 flex items-center justify-between border-b border-neutral-100 pb-3 dark:border-neutral-800">
-            <span className="font-mono text-[11px] font-medium tracking-widest text-neutral-500 uppercase tabular-nums">
+        <div className="rounded-2xl border border-neutral-800 bg-black p-5 text-white lg:col-span-6">
+          <div className="mb-3 flex items-center justify-between border-b border-neutral-800 pb-3">
+            <span className="font-mono text-[11px] font-medium tracking-widest text-neutral-400 uppercase tabular-nums">
               Queue ({items.length})
             </span>
             <div className="flex gap-2">
@@ -101,7 +105,7 @@ export function BatchView() {
                     setItems([]);
                     setZipUrl(null);
                   }}
-                  className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-600/10"
+                  className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium text-rose-400 hover:bg-rose-500/10"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   Clear
@@ -110,7 +114,7 @@ export function BatchView() {
               <button
                 type="button"
                 onClick={() => inputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 px-3 py-1.5 text-xs font-semibold transition hover:border-neutral-950 dark:border-neutral-700 dark:hover:border-neutral-200"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#B8FF00] px-3.5 py-1.5 text-xs font-bold text-black transition hover:brightness-95"
               >
                 <FolderPlus className="h-3.5 w-3.5" />
                 Add Images
@@ -128,25 +132,27 @@ export function BatchView() {
 
           <div className="max-h-80 space-y-1.5 overflow-y-auto pr-1">
             {items.length === 0 ? (
-              <p className="py-12 text-center text-xs text-neutral-400">
+              <p className="py-12 text-center text-xs text-neutral-500">
                 No images queued. Select multiple files to begin.
               </p>
             ) : (
               items.map((item, idx) => (
                 <div
                   key={`${item.file.name}-${idx}`}
-                  className="flex items-center justify-between rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs dark:border-neutral-800 dark:bg-neutral-950"
+                  className="flex items-center justify-between rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-2.5 text-xs"
                 >
                   <span className="max-w-[210px] truncate font-mono">{item.file.name}</span>
-                  {item.status === 'pending' && <span className="font-mono text-neutral-400">PENDING</span>}
+                  {item.status === 'pending' && (
+                    <span className="font-mono text-neutral-500">PENDING</span>
+                  )}
                   {item.status === 'processing' && (
-                    <Loader2 className="h-4 w-4 animate-spin text-neutral-950 dark:text-white" />
+                    <Loader2 className="h-4 w-4 animate-spin text-[#B8FF00]" />
                   )}
                   {item.status === 'done' && (
-                    <CheckCircle2 className="h-4 w-4 text-neutral-950 dark:text-white" />
+                    <CheckCircle2 className="h-4 w-4 text-[#B8FF00]" />
                   )}
                   {item.status === 'error' && (
-                    <span className="inline-flex items-center gap-1 text-red-600">
+                    <span className="inline-flex items-center gap-1 text-rose-400">
                       <XCircle className="h-4 w-4" />
                       {item.error}
                     </span>
@@ -158,8 +164,8 @@ export function BatchView() {
         </div>
 
         <div className="space-y-5 lg:col-span-6">
-          <div className="rounded-lg border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900/40">
-            <label className="mb-2 block font-mono text-[11px] font-medium tracking-widest text-neutral-500 uppercase">
+          <div className="rounded-2xl border border-neutral-800 bg-black p-5 text-white">
+            <label className="mb-2 block font-mono text-[11px] font-medium tracking-widest text-neutral-400 uppercase">
               Payload
             </label>
             <textarea
@@ -167,13 +173,13 @@ export function BatchView() {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Secret message for all queued images..."
-              className="w-full resize-none rounded-md border border-neutral-200 bg-neutral-50 p-3 text-sm outline-none focus:border-neutral-950 dark:border-neutral-800 dark:bg-neutral-950 dark:focus:border-neutral-200"
+              className="w-full resize-none rounded-xl border border-neutral-800 bg-neutral-950 p-3.5 text-sm text-white placeholder-neutral-500 outline-none focus:border-[#B8FF00]"
             />
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="rounded-lg border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900/40">
-              <label className="mb-1.5 block font-mono text-[11px] font-medium tracking-widest text-neutral-500 uppercase">
+            <div className="rounded-2xl border border-neutral-800 bg-black p-4 text-white">
+              <label className="mb-1.5 block font-mono text-[11px] font-medium tracking-widest text-neutral-400 uppercase">
                 Passphrase
               </label>
               <input
@@ -181,17 +187,17 @@ export function BatchView() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Min 4 chars"
-                className="min-h-[40px] w-full rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm outline-none focus:border-neutral-950 dark:border-neutral-800 dark:bg-neutral-950 dark:focus:border-neutral-200"
+                className="min-h-[40px] w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-white placeholder-neutral-500 outline-none focus:border-[#B8FF00]"
               />
             </div>
-            <div className="rounded-lg border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900/40">
-              <label className="mb-1.5 block font-mono text-[11px] font-medium tracking-widest text-neutral-500 uppercase">
+            <div className="rounded-2xl border border-neutral-800 bg-black p-4 text-white">
+              <label className="mb-1.5 block font-mono text-[11px] font-medium tracking-widest text-neutral-400 uppercase">
                 Algorithm
               </label>
               <select
                 value={method}
                 onChange={(e) => setMethod(e.target.value as StegoMethod)}
-                className="min-h-[40px] w-full rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm outline-none focus:border-neutral-950 dark:border-neutral-800 dark:bg-neutral-950 dark:focus:border-neutral-200"
+                className="min-h-[40px] w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-white outline-none focus:border-[#B8FF00]"
               >
                 <option value="LSB">LSB Standard</option>
                 <option value="LSB_MATCH">LSB Matching</option>
@@ -201,7 +207,7 @@ export function BatchView() {
           </div>
 
           {error && (
-            <div className="rounded-md border border-red-600/40 bg-red-600/5 px-4 py-3 text-sm text-red-600 dark:text-red-400">
+            <div className="rounded-xl border border-rose-500/40 bg-black px-4 py-3 text-sm text-rose-400">
               {error}
             </div>
           )}
@@ -210,7 +216,7 @@ export function BatchView() {
             type="button"
             disabled={running}
             onClick={handleRunBatch}
-            className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-md bg-neutral-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:opacity-50 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200"
+            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-black px-6 py-3 text-sm font-semibold tracking-wider text-[#B8FF00] uppercase shadow-lg transition hover:bg-neutral-900 disabled:opacity-50"
           >
             {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4" />}
             {running ? 'Processing Batch...' : 'Process All & Build ZIP'}
@@ -220,7 +226,7 @@ export function BatchView() {
             <a
               href={zipUrl}
               download="stegnogram_batch.zip"
-              className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-md bg-red-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-red-700"
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border-2 border-black bg-[#B8FF00] px-6 py-3 text-sm font-bold tracking-wider text-black uppercase transition hover:bg-black hover:text-[#B8FF00]"
             >
               <Archive className="h-4 w-4" />
               Download ZIP Archive

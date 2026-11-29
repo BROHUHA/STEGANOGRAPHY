@@ -39,16 +39,20 @@ export function AnalysisView() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8">
-      <header className="border-b border-neutral-200 pb-5 dark:border-neutral-800">
-        <div className="flex items-baseline justify-between gap-4">
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Steganalysis</h1>
-          <span className="font-mono text-xs text-neutral-400 tabular-nums">03 / INSPECT</span>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight text-black sm:text-3xl">
+            Steganalysis
+          </h2>
+          <p className="mt-1 text-sm text-black/75">
+            Statistical inspection using Chi-Square, LSB uniformity, and Shannon Entropy.
+          </p>
         </div>
-        <p className="mt-1.5 text-sm text-neutral-500 dark:text-neutral-400">
-          Statistical inspection using Chi-Square, LSB uniformity, and Shannon Entropy.
-        </p>
-      </header>
+        <span className="font-mono text-xs font-bold tracking-widest text-black/70 tabular-nums">
+          03 / INSPECT
+        </span>
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="space-y-5 lg:col-span-6">
@@ -67,7 +71,7 @@ export function AnalysisView() {
           />
 
           {error && (
-            <div className="rounded-md border border-red-600/40 bg-red-600/5 px-4 py-3 text-sm text-red-600 dark:text-red-400">
+            <div className="rounded-xl border border-rose-500/40 bg-black px-4 py-3 text-sm text-rose-400">
               {error}
             </div>
           )}
@@ -76,7 +80,7 @@ export function AnalysisView() {
             type="button"
             disabled={loading}
             onClick={handleAnalyze}
-            className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-md bg-neutral-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:opacity-50 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200"
+            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-black px-6 py-3 text-sm font-semibold tracking-wider text-[#B8FF00] uppercase shadow-lg transition hover:bg-neutral-900 disabled:opacity-50"
           >
             <Search className="h-4 w-4" />
             {loading ? 'Inspecting Pixels...' : 'Run Steganalysis'}
@@ -86,27 +90,21 @@ export function AnalysisView() {
         <div className="space-y-4 lg:col-span-6">
           {report ? (
             <>
-              <div
-                className={`flex items-center justify-between rounded-lg border p-4 ${
-                  report.confidence >= 60
-                    ? 'border-red-600 bg-red-600/5'
-                    : 'border-neutral-950 bg-white dark:border-neutral-200 dark:bg-neutral-900/60'
-                }`}
-              >
+              <div className="flex items-center justify-between rounded-2xl border border-neutral-800 bg-black p-5 text-white">
                 <div className="flex items-center gap-3">
                   {report.confidence >= 60 ? (
-                    <AlertTriangle className="h-5 w-5 shrink-0 text-red-600" />
+                    <AlertTriangle className="h-5 w-5 shrink-0 text-amber-400" />
                   ) : (
-                    <CheckCircle2 className="h-5 w-5 shrink-0 text-neutral-950 dark:text-white" />
+                    <CheckCircle2 className="h-5 w-5 shrink-0 text-[#B8FF00]" />
                   )}
                   <div>
                     <p className="text-sm font-bold">{report.verdict}</p>
-                    <p className="font-mono text-[11px] text-neutral-500 tabular-nums">
+                    <p className="font-mono text-[11px] text-neutral-400 tabular-nums">
                       CONFIDENCE: {report.confidence.toFixed(0)}%
                     </p>
                   </div>
                 </div>
-                <Activity className="h-4 w-4 text-neutral-400" />
+                <Activity className="h-4 w-4 text-[#B8FF00]" />
               </div>
 
               <MetricCard
@@ -135,9 +133,9 @@ export function AnalysisView() {
               />
             </>
           ) : (
-            <div className="flex h-full min-h-[260px] flex-col items-center justify-center rounded-lg border border-neutral-200 bg-white p-8 text-center dark:border-neutral-800 dark:bg-neutral-900/40">
-              <Activity className="mb-2 h-6 w-6 text-neutral-400" />
-              <p className="text-sm font-medium text-neutral-500">
+            <div className="flex h-full min-h-[260px] flex-col items-center justify-center rounded-2xl border border-neutral-800 bg-black p-8 text-center text-white">
+              <Activity className="mb-2 h-6 w-6 text-[#B8FF00]" />
+              <p className="text-sm font-medium text-neutral-400">
                 Select an image and run inspection to view metrics.
               </p>
             </div>
@@ -164,29 +162,27 @@ function MetricCard({
   pct: number;
 }) {
   return (
-    <div className="rounded-lg border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900/40">
+    <div className="rounded-2xl border border-neutral-800 bg-black p-4 text-white">
       <div className="flex items-center justify-between">
         <span className="text-sm font-semibold">
-          <span className="mr-2 font-mono text-xs text-neutral-400">{code}</span>
+          <span className="mr-2 font-mono text-xs text-neutral-500">{code}</span>
           {title}
         </span>
         <span
           className={`font-mono text-sm font-bold tabular-nums ${
-            suspicious ? 'text-red-600' : 'text-neutral-950 dark:text-white'
+            suspicious ? 'text-amber-400' : 'text-[#B8FF00]'
           }`}
         >
           {value}
         </span>
       </div>
-      <div className="mt-2.5 h-1 w-full overflow-hidden bg-neutral-200 dark:bg-neutral-800">
+      <div className="mt-2.5 h-1 w-full overflow-hidden rounded-full bg-neutral-800">
         <div
-          className={`h-full transition-all ${
-            suspicious ? 'bg-red-600' : 'bg-neutral-950 dark:bg-white'
-          }`}
+          className={`h-full transition-all ${suspicious ? 'bg-amber-400' : 'bg-[#B8FF00]'}`}
           style={{ width: `${Math.max(4, Math.min(100, pct))}%` }}
         />
       </div>
-      <p className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">{sub}</p>
+      <p className="mt-2 text-xs text-neutral-400">{sub}</p>
     </div>
   );
 }
