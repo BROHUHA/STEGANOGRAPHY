@@ -1,18 +1,20 @@
-import { Layers, Lock, Menu, Search, Unlock, X } from 'lucide-react';
+import { Layers, Lock, Menu, Music, Search, Unlock, X } from 'lucide-react';
 import { useState } from 'react';
 import { COLLAPSE_SCROLL, NAV_HEIGHT, useCurtainScroll } from './hooks/useCurtainScroll';
 import { AnalysisView } from './views/AnalysisView';
+import { AudioView } from './views/AudioView';
 import { BatchView } from './views/BatchView';
 import { DecryptView } from './views/DecryptView';
 import { EncryptView } from './views/EncryptView';
 
-type TabId = 'encrypt' | 'decrypt' | 'analyze' | 'batch';
+type TabId = 'encrypt' | 'decrypt' | 'analyze' | 'batch' | 'audio';
 
 const TABS: { id: TabId; code: string; label: string; icon: typeof Lock }[] = [
   { id: 'encrypt', code: '01', label: 'ENCRYPT', icon: Lock },
   { id: 'decrypt', code: '02', label: 'DECRYPT', icon: Unlock },
   { id: 'analyze', code: '03', label: 'ANALYZE', icon: Search },
   { id: 'batch', code: '04', label: 'BATCH', icon: Layers },
+  { id: 'audio', code: '05', label: 'AUDIO', icon: Music },
 ];
 
 export function App() {
@@ -153,12 +155,13 @@ export function App() {
           {activeTab === 'decrypt' && <DecryptView />}
           {activeTab === 'analyze' && <AnalysisView />}
           {activeTab === 'batch' && <BatchView />}
+          {activeTab === 'audio' && <AudioView />}
         </div>
       </main>
 
       {/* Mobile Bottom Navigation */}
       <nav
-        className={`fixed right-0 bottom-0 left-0 z-30 grid grid-cols-4 border-t border-neutral-800 bg-black/95 text-white backdrop-blur transition-all duration-300 md:hidden ${
+        className={`fixed right-0 bottom-0 left-0 z-30 grid grid-cols-5 border-t border-neutral-800 bg-black/95 text-white backdrop-blur transition-all duration-300 md:hidden ${
           hideMobileNav ? 'pointer-events-none translate-y-full opacity-0' : 'translate-y-0 opacity-100'
         }`}
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}

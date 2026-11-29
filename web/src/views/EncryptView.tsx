@@ -1,9 +1,24 @@
-import { CheckCircle2, Download, Eye, EyeOff, Lock, ShieldCheck, Sparkles } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import {
+  CheckCircle2,
+  Download,
+  Eye,
+  EyeOff,
+  FileUp,
+  Lock,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { DropZone } from '../components/DropZone';
 import { GuideButton } from '../components/GuideModal';
 import { encryptMessage, getPasswordStrength } from '../lib/crypto';
-import { encodeMessage, getMaxChars, loadImageToCanvas, type StegoMethod } from '../lib/steganography';
+import { serializeFilePayload } from '../lib/filePayload';
+import {
+  encodeMessage,
+  getMaxChars,
+  loadImageToCanvas,
+  type StegoMethod,
+} from '../lib/steganography';
 
 const ALGORITHMS: { id: StegoMethod; name: string; desc: string; tag: string }[] = [
   { id: 'LSB', name: 'LSB', desc: 'High capacity', tag: '01' },
@@ -12,10 +27,13 @@ const ALGORITHMS: { id: StegoMethod; name: string; desc: string; tag: string }[]
 ];
 
 export function EncryptView() {
+  const secretFileRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [dimensions, setDimensions] = useState<{ width: number; height: number } | null>(null);
+  const [payloadType, setPayloadType] = useState<'text' | 'file'>('text');
   const [message, setMessage] = useState('');
+  const [secretFile, setSecretFile] = useState<File | null>(null);
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [method, setMethod] = useState<StegoMethod>('LSB');
@@ -49,22 +67,31 @@ export function EncryptView() {
   };
 
   const maxChars = dimensions ? getMaxChars(dimensions.width, dimensions.height) : 0;
-  const estPayloadLen = message ? Math.ceil(message.length * 1.4) + 120 : 0;
-  const capacityPct = maxChars > 0 ? Math.min(100, (estPayloadLen / maxChars) * 100) : 0;
+  const rawPayloadLen =
+    payloadType === 'text' ? message.length : secretFile ? Math.ceil(secretFile.size * 1.35) + 80 : 0;
+  const estEncryptedLen = rawPayloadLen > 0 ? Math.ceil(rawPayloadLen * 1.78) + 124 : 0;
+  const capacityPct = maxChars > 0 ? Math.min(100, (estEncryptedLen / maxChars) * 100) : 0;
   const strength = getPasswordStrength(password);
 
   const handleEncrypt = async () => {
     if (!file) return setError('Please select a cover image first.');
-    if (!message.trim()) return setError('Please enter a secret message.');
+    if (payloadType === 'text' && !message.trim()) {
+      return setError('Please enter a secret message.');
+    }
+    if (payloadType === 'file' && !secretFile) {
+      return setError('Please select a file to hide.');
+    }
     if (password.length < 4) return setError('Password must be at least 4 characters.');
 
     setLoading(true);
     setError(null);
     try {
-      const encrypted = await encryptMessage(message, password);
+      const payload =
+        payloadType === 'text' ? message : await serializeFilePayload(secretFile!);
+      const encrypted = await encryptMessage(payload, password);
       const res = await encodeMessage(file, encrypted, method);
       if (!res.success || !res.dataUrl) {
-        setError(res.error ?? 'Failed to encode message.');
+        setError(res.error ?? 'Failed to encode payload.');
         return;
       }
       const base = file.name.replace(/\.[^.]+$/, '');
@@ -89,31 +116,31 @@ export function EncryptView() {
             Encrypt & Embed
           </h2>
           <p className="mt-1 text-xs text-black/75 sm:text-sm">
-            AES-128-CBC + PBKDF2-SHA256 encryption embedded into a lossless PNG.
+            Hide AES-128 encrypted text or files inside a lossless PNG.
           </p>
         </div>
         <GuideButton
           code="01"
           title="Encrypt & Transmit Safely"
-          summary="Everything runs locally in your browser—no image or password ever leaves your device."
+          summary="Everything runs locally in your browser—no image, file, or password ever leaves your device."
           steps={[
             {
               step: 'STEP 01',
-              title: 'Encrypt & Embed Locally',
+              title: 'Text or File Payload',
               detail:
-                'Your text is encrypted with AES-128-CBC + PBKDF2-SHA256 (100,000 iterations) and embedded into the image pixels as a lossless PNG.',
+                'Hide secret text or any small file (.txt, .pdf, .zip, image) encrypted with AES-128-CBC + PBKDF2-SHA256.',
             },
             {
               step: 'STEP 02',
-              title: 'Transmitting Across Devices (Safe)',
+              title: 'Transmitting Across Devices',
               detail:
-                'Send the downloaded PNG via AirDrop, Nearby Share, Google Drive, iCloud, Email, or USB—these keep the file 100% uncompressed.',
+                'Send the downloaded PNG via AirDrop, Nearby Share, Google Drive, iCloud, Email, or USB—these keep the file uncompressed.',
             },
             {
               step: 'STEP 03',
               title: 'WhatsApp & Telegram Rule',
               detail:
-                'Always attach as a Document / File (never as a Photo/Gallery image), otherwise chat compression re-encodes the pixels and erases the hidden message.',
+                'Always attach as a Document / File (never as a Photo/Gallery image), otherwise chat compression erases the hidden bits.',
             },
           ]}
           note="Avoid screenshots, Instagram, X, or photo-editing apps before decrypting—any lossy re-save destroys the LSB payload."
@@ -182,24 +209,75 @@ export function EncryptView() {
 
         <div className="space-y-5 lg:col-span-6">
           <div className="rounded-2xl border border-neutral-800 bg-black p-5 text-white">
-            <div className="mb-2 flex items-center justify-between">
-              <label className="font-mono text-[11px] font-medium tracking-widest text-neutral-400 uppercase">
-                Secret Message
-              </label>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex rounded-full border border-neutral-800 bg-neutral-950 p-0.5">
+                {(['text', 'file'] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => {
+                      setPayloadType(t);
+                      setResult(null);
+                      setError(null);
+                    }}
+                    className={`rounded-full px-3 py-1 font-mono text-[10px] font-bold tracking-widest uppercase transition ${
+                      payloadType === t
+                        ? 'bg-[#B8FF00] text-black'
+                        : 'text-neutral-400 hover:text-white'
+                    }`}
+                  >
+                    {t === 'text' ? 'Secret Text' : 'Hide File'}
+                  </button>
+                ))}
+              </div>
               <span className="font-mono text-[11px] text-[#B8FF00] tabular-nums">
-                {message.length} chars{maxChars > 0 ? ` • ${capacityPct.toFixed(1)}%` : ''}
+                {payloadType === 'text'
+                  ? `${message.length} chars`
+                  : secretFile
+                  ? `${(secretFile.size / 1024).toFixed(1)} KB`
+                  : 'No file'}
+                {maxChars > 0 ? ` • ${capacityPct.toFixed(1)}%` : ''}
               </span>
             </div>
-            <textarea
-              rows={5}
-              value={message}
-              onChange={(e) => {
-                setMessage(e.target.value);
-                setResult(null);
-              }}
-              placeholder="Enter confidential payload..."
-              className="w-full resize-none rounded-xl border border-neutral-800 bg-neutral-950 p-3.5 text-sm text-white placeholder-neutral-500 outline-none transition focus:border-[#B8FF00]"
-            />
+
+            {payloadType === 'text' ? (
+              <textarea
+                rows={5}
+                value={message}
+                onChange={(e) => {
+                  setMessage(e.target.value);
+                  setResult(null);
+                }}
+                placeholder="Enter confidential payload..."
+                className="w-full resize-none rounded-xl border border-neutral-800 bg-neutral-950 p-3.5 text-sm text-white placeholder-neutral-500 outline-none transition focus:border-[#B8FF00]"
+              />
+            ) : (
+              <div
+                onClick={() => secretFileRef.current?.click()}
+                className="flex min-h-[132px] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-neutral-700 bg-neutral-950 p-4 text-center transition hover:border-[#B8FF00]"
+              >
+                <input
+                  ref={secretFileRef}
+                  type="file"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] ?? null;
+                    setSecretFile(f);
+                    setResult(null);
+                  }}
+                />
+                <FileUp className="h-6 w-6 text-[#B8FF00]" />
+                <p className="max-w-full truncate text-xs font-medium text-white">
+                  {secretFile ? secretFile.name : 'Tap to select any file to hide (.txt, .pdf, .zip)'}
+                </p>
+                <p className="font-mono text-[10px] text-neutral-500">
+                  {maxChars > 0
+                    ? `Max ~${Math.floor(maxChars / 2.4 / 1024)} KB for this image`
+                    : 'Select a cover image to see max file size'}
+                </p>
+              </div>
+            )}
+
             {dimensions && (
               <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-neutral-800">
                 <div

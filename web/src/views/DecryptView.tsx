@@ -1,8 +1,9 @@
-import { Check, Copy, Download, Eye, EyeOff, Unlock } from 'lucide-react';
+import { Check, Copy, Download, Eye, EyeOff, FileDown, Unlock } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { DropZone } from '../components/DropZone';
 import { GuideButton } from '../components/GuideModal';
 import { decryptMessage } from '../lib/crypto';
+import { tryParseFilePayload, type DecodedFilePayload } from '../lib/filePayload';
 import { decodeMessage, loadImageToCanvas } from '../lib/steganography';
 
 export function DecryptView() {
@@ -14,19 +15,23 @@ export function DecryptView() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [decodedText, setDecodedText] = useState<string | null>(null);
+  const [decodedFile, setDecodedFile] = useState<DecodedFilePayload | null>(null);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     return () => {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
+      if (decodedFile) URL.revokeObjectURL(decodedFile.url);
     };
-  }, [previewUrl]);
+  }, [previewUrl, decodedFile]);
 
   const handleSelectFile = async (selected: File) => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
+    if (decodedFile) URL.revokeObjectURL(decodedFile.url);
     setFile(selected);
     setPreviewUrl(URL.createObjectURL(selected));
     setDecodedText(null);
+    setDecodedFile(null);
     setError(null);
     try {
       const { canvas } = await loadImageToCanvas(selected);
@@ -43,6 +48,8 @@ export function DecryptView() {
     setLoading(true);
     setError(null);
     setDecodedText(null);
+    if (decodedFile) URL.revokeObjectURL(decodedFile.url);
+    setDecodedFile(null);
 
     try {
       const extracted = await decodeMessage(file);
@@ -51,7 +58,12 @@ export function DecryptView() {
         return;
       }
       const plaintext = await decryptMessage(extracted.message, password);
-      setDecodedText(plaintext);
+      const filePayload = tryParseFilePayload(plaintext);
+      if (filePayload) {
+        setDecodedFile(filePayload);
+      } else {
+        setDecodedText(plaintext);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Incorrect password or corrupted data.');
     } finally {
@@ -85,13 +97,13 @@ export function DecryptView() {
             Decrypt & Extract
           </h2>
           <p className="mt-1 text-xs text-black/75 sm:text-sm">
-            Extract and decrypt hidden payloads from lossless PNG images.
+            Extract hidden text or files from lossless PNG images.
           </p>
         </div>
         <GuideButton
           code="02"
           title="Decrypt & Extract"
-          summary="Extracts the hidden bitstream from a lossless PNG and verifies the password locally."
+          summary="Extracts hidden text or files from a lossless PNG and verifies the password locally."
           steps={[
             {
               step: 'STEP 01',
@@ -101,9 +113,9 @@ export function DecryptView() {
             },
             {
               step: 'STEP 02',
-              title: 'Key Derivation & HMAC Check',
+              title: 'Auto-Detect Text or File',
               detail:
-                'Extracts the 16-byte salt, derives the decryption key with your password, and verifies the HMAC signature before revealing text.',
+                'Verifies your password + HMAC signature and automatically restores either plain text or the original hidden file.',
             },
           ]}
           note="Only lossless PNGs preserve the exact pixel bits. Screenshots or JPEG re-saves will corrupt the hidden payload."
@@ -122,6 +134,7 @@ export function DecryptView() {
               setPreviewUrl(null);
               setDimensions(null);
               setDecodedText(null);
+              setDecodedFile(null);
             }}
             label="Select or drop encrypted PNG"
             hint="Lossless PNG required to preserve pixel LSBs"
@@ -164,7 +177,7 @@ export function DecryptView() {
             className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-black px-6 py-3 text-sm font-semibold tracking-wider text-[#B8FF00] uppercase shadow-lg transition hover:bg-neutral-900 disabled:opacity-50"
           >
             <Unlock className="h-4 w-4" />
-            {loading ? 'Extracting...' : 'Reveal Hidden Message'}
+            {loading ? 'Extracting...' : 'Reveal Hidden Payload'}
           </button>
         </div>
 
@@ -195,15 +208,35 @@ export function DecryptView() {
             )}
           </div>
 
-          <div className="min-h-[240px] flex-1 rounded-xl border border-neutral-800 bg-neutral-950 p-4 font-mono text-sm whitespace-pre-wrap text-white">
-            {decodedText !== null ? (
-              decodedText
-            ) : (
-              <span className="font-sans text-neutral-500">
-                Decrypted payload will appear here...
-              </span>
-            )}
-          </div>
+          {decodedFile ? (
+            <div className="flex min-h-[240px] flex-1 flex-col items-center justify-center gap-4 rounded-xl border border-neutral-800 bg-neutral-950 p-6 text-center">
+              <FileDown className="h-8 w-8 text-[#B8FF00]" />
+              <div>
+                <p className="text-sm font-semibold text-white">{decodedFile.name}</p>
+                <p className="mt-1 font-mono text-xs text-neutral-400">
+                  {(decodedFile.size / 1024).toFixed(1)} KB • {decodedFile.type}
+                </p>
+              </div>
+              <a
+                href={decodedFile.url}
+                download={decodedFile.name}
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#B8FF00] px-5 py-2 text-xs font-bold tracking-wider text-black uppercase transition hover:brightness-95"
+              >
+                <Download className="h-4 w-4" />
+                Download Hidden File
+              </a>
+            </div>
+          ) : (
+            <div className="min-h-[240px] flex-1 rounded-xl border border-neutral-800 bg-neutral-950 p-4 font-mono text-sm whitespace-pre-wrap text-white">
+              {decodedText !== null ? (
+                decodedText
+              ) : (
+                <span className="font-sans text-neutral-500">
+                  Decrypted text or file will appear here...
+                </span>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>
