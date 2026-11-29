@@ -1,5 +1,5 @@
 import { ChevronDown, Layers, Lock, Menu, Search, Unlock, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnalysisView } from './views/AnalysisView';
 import { BatchView } from './views/BatchView';
 import { DecryptView } from './views/DecryptView';
@@ -14,216 +14,168 @@ const TABS: { id: TabId; code: string; label: string; icon: typeof Lock }[] = [
   { id: 'batch', code: '04', label: 'BATCH', icon: Layers },
 ];
 
+const COLLAPSE_SCROLL = 280;
+const NAV_HEIGHT = 72;
+
 export function App() {
   const [activeTab, setActiveTab] = useState<TabId>('encrypt');
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrollY, setScrollY] = useState(0);
-  const workspaceRef = useRef<HTMLElement>(null);
+  const [viewportH, setViewportH] = useState(
+    typeof window !== 'undefined' ? window.innerHeight : 800
+  );
 
   useEffect(() => {
     const onScroll = () => setScrollY(window.scrollY);
+    const onResize = () => setViewportH(window.innerHeight);
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
+    };
   }, []);
+
+  const progress = Math.min(1, Math.max(0, scrollY / COLLAPSE_SCROLL));
+  const expandedHeight = Math.max(360, viewportH * 0.64);
+  const currentHeight = expandedHeight - progress * (expandedHeight - NAV_HEIGHT);
 
   const enterWorkspace = (tab?: TabId) => {
     if (tab) setActiveTab(tab);
     setMenuOpen(false);
-    workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (window.scrollY < COLLAPSE_SCROLL) {
+      window.scrollTo({ top: COLLAPSE_SCROLL, behavior: 'smooth' });
+    }
   };
 
-  // Curtain lift effect: black sheet moves up slightly faster as user scrolls down
-  const curtainLift = Math.min(scrollY * 0.25, 120);
-  const showStickyNav = scrollY > 360;
-
   return (
-    <div className="min-h-screen bg-[#B8FF00] text-neutral-950">
-      {/* Top Hero Stage: Black Curtain over Acid Lime */}
-      <section className="relative z-20 flex min-h-[92vh] flex-col justify-between">
-        {/* Black Curtain Sheet */}
-        <div
-          style={{ transform: `translateY(-${curtainLift}px)` }}
-          className="relative flex min-h-[60vh] flex-col justify-between rounded-b-[36px] bg-black px-5 pt-6 pb-10 text-white shadow-[0_32px_70px_rgba(0,0,0,0.45)] transition-transform duration-75 will-change-transform sm:px-10 sm:pt-8 sm:pb-12 md:min-h-[64vh] md:rounded-b-[52px]"
-        >
-          {/* Curtain Header */}
-          <header className="flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-              className="font-mono text-xs font-semibold tracking-[0.22em] text-white uppercase transition hover:opacity-80"
-            >
-              SteganoGram
-            </button>
+    <div className="min-h-[140vh] bg-[#B8FF00] text-neutral-950">
+      {/* Fixed Black Shade that moves upward on scroll and stops as the rounded-bottom Navbar */}
+      <header
+        style={{ height: `${currentHeight}px` }}
+        className="fixed top-0 right-0 left-0 z-30 flex flex-col justify-between overflow-hidden rounded-b-[28px] bg-black px-5 pt-4 pb-4 text-white shadow-[0_24px_60px_rgba(0,0,0,0.42)] sm:px-10 md:rounded-b-[44px]"
+      >
+        {/* Top Row: Navbar Links (always pinned at top of the black shade) */}
+        <div className="flex h-[40px] shrink-0 items-center justify-between">
+          {/* Left side kept clean; subtle back-to-top dot when collapsed */}
+          <button
+            type="button"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            style={{ opacity: progress > 0.85 ? 1 : 0 }}
+            className="font-mono text-xs font-medium tracking-[0.22em] text-neutral-300 uppercase transition-opacity hover:text-[#B8FF00]"
+          >
+            STEGANOGRAM
+          </button>
 
-            <div className="flex items-center gap-6">
-              <nav className="hidden items-center gap-7 md:flex">
-                {TABS.map((tab) => {
-                  const active = activeTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => enterWorkspace(tab.id)}
-                      className={`relative pb-1.5 text-xs font-medium tracking-[0.18em] transition ${active ? 'text-white' : 'text-neutral-400 hover:text-white'
-                        }`}
-                    >
-                      {tab.label}
-                      {active && (
-                        <span className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#B8FF00]" />
-                      )}
-                    </button>
-                  );
-                })}
-              </nav>
-
-              <button
-                type="button"
-                onClick={() => setMenuOpen((o) => !o)}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-neutral-800 bg-neutral-950 text-white transition hover:border-[#B8FF00] hover:text-[#B8FF00] md:hidden"
-                aria-label="Open module menu"
-              >
-                {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-              </button>
-            </div>
-          </header>
-
-          {/* Expandable Quick Drawer inside Curtain */}
-          {menuOpen && (
-            <div className="my-6 grid grid-cols-2 gap-2 rounded-2xl border border-neutral-800 bg-neutral-950 p-3 sm:grid-cols-4">
+          <div className="flex items-center gap-6">
+            <nav className="hidden items-center gap-8 md:flex">
               {TABS.map((tab) => {
-                const Icon = tab.icon;
                 const active = activeTab === tab.id;
                 return (
                   <button
                     key={tab.id}
                     type="button"
                     onClick={() => enterWorkspace(tab.id)}
-                    className={`flex items-center justify-between rounded-xl px-3.5 py-3 text-left text-xs font-semibold tracking-wider transition ${active
-                        ? 'bg-[#B8FF00] text-black'
-                        : 'bg-neutral-900 text-neutral-300 hover:bg-neutral-800 hover:text-white'
-                      }`}
+                    className={`relative pb-1 text-xs font-medium tracking-[0.18em] transition ${
+                      active ? 'text-white' : 'text-neutral-400 hover:text-white'
+                    }`}
                   >
-                    <span className="flex items-center gap-2">
-                      <Icon className="h-3.5 w-3.5" />
-                      {tab.label}
-                    </span>
-                    <span className="font-mono text-[10px] opacity-60">{tab.code}</span>
+                    {tab.label}
+                    {active && (
+                      <span className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#B8FF00]" />
+                    )}
                   </button>
                 );
               })}
-            </div>
-          )}
+            </nav>
 
-          {/* Curtain Bottom-Left Title (matches reference layout) */}
-          <div className="mt-16 flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
-                <div className="text-left">
-                  <h1 className="text-2xl font-light tracking-[0.2em] text-white uppercase sm:text-4xl sm:tracking-[0.24em] md:text-5xl">
-                    STEGANOGRAM
-                  </h1>
-                    <p className="mt-2.5 font-mono text-[11px] tracking-[0.2em] text-neutral-400 uppercase sm:text-xs">
-                      CLIENT-SIDE EDITION • ZERO-UPLOAD AES + LSB
-                    </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => enterWorkspace()}
-                  className="inline-flex w-fit items-center gap-2 rounded-full border border-neutral-800 bg-neutral-950 px-5 py-2.5 font-mono text-[11px] tracking-[0.18em] text-[#B8FF00] uppercase transition hover:border-[#B8FF00] hover:bg-[#B8FF00] hover:text-black"
-                >
-                  Enter Workspace
-                  <ChevronDown className="h-3.5 w-3.5" />
-                </button>
-            </div>
-          </div>
-
-          {/* Scroll Cue on Acid Lime Backdrop */}
-          <div className="flex flex-1 flex-col items-center justify-center py-8">
+            {/* Menu button: mobile only */}
             <button
               type="button"
-              onClick={() => enterWorkspace()}
-              aria-label="Scroll down to workspace"
-              className="animate-scroll-cue group flex flex-col items-center gap-2 text-black/80 transition hover:text-black"
+              onClick={() => setMenuOpen((o) => !o)}
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-neutral-800 bg-neutral-950 text-white transition hover:border-[#B8FF00] hover:text-[#B8FF00] md:hidden"
+              aria-label="Open module menu"
             >
-              <div className="flex h-10 w-6 items-start justify-center rounded-full border-2 border-black/70 p-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-black" />
-              </div>
-              <ChevronDown className="h-4 w-4" />
+              {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
           </div>
-      </section>
+        </div>
 
-      {/* Sticky Compact Bar (appears after black sheet scrolls up) */}
-      <div
-        className={`fixed top-0 right-0 left-0 z-30 border-b border-black/15 bg-black/95 px-4 py-3 text-white backdrop-blur transition-all duration-300 sm:px-8 ${showStickyNav ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-full opacity-0'
-          }`}
-      >
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
-          <button
-            type="button"
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="font-mono text-xs font-semibold tracking-[0.2em] text-white uppercase hover:opacity-80"
-          >
-            SteganoGram
-          </button>
-
-          <nav className="hidden items-center gap-6 md:flex">
+        {/* Mobile Quick Drawer */}
+        {menuOpen && (
+          <div className="my-3 grid grid-cols-2 gap-2 rounded-2xl border border-neutral-800 bg-neutral-950 p-2.5 md:hidden">
             {TABS.map((tab) => {
+              const Icon = tab.icon;
               const active = activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`relative pb-1 text-xs font-medium tracking-[0.16em] transition ${active ? 'text-[#B8FF00]' : 'text-neutral-400 hover:text-white'
-                    }`}
+                  onClick={() => enterWorkspace(tab.id)}
+                  className={`flex items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs font-semibold tracking-wider transition ${
+                    active
+                      ? 'bg-[#B8FF00] text-black'
+                      : 'bg-neutral-900 text-neutral-300 hover:bg-neutral-800 hover:text-white'
+                  }`}
                 >
-                  {tab.label}
-                  {active && <span className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#B8FF00]" />}
+                  <span className="flex items-center gap-2">
+                    <Icon className="h-3.5 w-3.5" />
+                    {tab.label}
+                  </span>
+                  <span className="font-mono text-[10px] opacity-60">{tab.code}</span>
                 </button>
               );
             })}
-          </nav>
+          </div>
+        )}
 
-          <span className="font-mono text-[10px] tracking-widest text-neutral-400 uppercase">
-            ON-DEVICE
-          </span>
+        {/* Bottom-Left Hero Title inside the Black Shade (fades out as shade collapses into navbar) */}
+        <div
+          style={{
+            opacity: Math.max(0, 1 - progress * 1.8),
+            pointerEvents: progress > 0.5 ? 'none' : 'auto',
+          }}
+          className="pb-4 text-left sm:pb-6"
+        >
+          <h1 className="text-2xl font-light tracking-[0.2em] text-white uppercase sm:text-4xl sm:tracking-[0.24em] md:text-5xl">
+            STEGANOGRAM
+          </h1>
+          <p className="mt-2 font-mono text-[11px] tracking-[0.2em] text-neutral-400 uppercase sm:text-xs">
+            CLIENT-SIDE EDITION • ZERO-UPLOAD AES + LSB
+          </p>
         </div>
+      </header>
+
+      {/* Scroll Cue visible below the Black Shade at scrollY = 0 */}
+      <div
+        style={{
+          opacity: Math.max(0, 1 - progress * 2.2),
+          pointerEvents: progress > 0.4 ? 'none' : 'auto',
+        }}
+        className="fixed right-0 bottom-20 left-0 z-20 flex justify-center md:bottom-12"
+      >
+        <button
+          type="button"
+          onClick={() => enterWorkspace()}
+          aria-label="Scroll down to workspace"
+          className="animate-scroll-cue flex flex-col items-center gap-1.5 text-black/80 transition hover:text-black"
+        >
+          <div className="flex h-10 w-6 items-start justify-center rounded-full border-2 border-black/75 p-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-black" />
+          </div>
+          <ChevronDown className="h-4 w-4" />
+        </button>
       </div>
 
-      {/* Main Revealed Workspace Section (behind/below black sheet) */}
+      {/* Main Workspace Section placed BEHIND the Black Shade, revealed as shade moves upward */}
       <main
-        ref={workspaceRef}
-        id="workspace"
-        className="relative z-10 min-h-screen bg-[#B8FF00] px-4 pt-12 pb-28 sm:px-8 md:pt-20 md:pb-20"
+        style={{
+          opacity: Math.min(1, Math.max(0, (progress - 0.15) / 0.85)),
+          pointerEvents: progress < 0.35 ? 'none' : 'auto',
+        }}
+        className="relative z-10 px-4 pt-28 pb-28 sm:px-8 md:pt-28 md:pb-20"
       >
         <div className="mx-auto max-w-6xl">
-          {/* Workspace Module Switcher Pill Bar */}
-          <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-black/15 pb-5">
-            <div className="flex flex-wrap gap-2">
-              {TABS.map((tab) => {
-                const Icon = tab.icon;
-                const active = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold tracking-wider uppercase transition ${active
-                        ? 'bg-black text-[#B8FF00]'
-                        : 'border border-black/20 bg-black/5 text-black hover:bg-black/10'
-                      }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
-            <span className="font-mono text-[11px] font-semibold tracking-widest text-black/70 uppercase">
-              100% Client-Side • Lossless PNG
-            </span>
-          </div>
-
           {activeTab === 'encrypt' && <EncryptView />}
           {activeTab === 'decrypt' && <DecryptView />}
           {activeTab === 'analyze' && <AnalysisView />}
@@ -231,7 +183,7 @@ export function App() {
         </div>
       </main>
 
-      {/* Mobile Bottom Navigation (when scrolled into workspace) */}
+      {/* Mobile Bottom Navigation */}
       <nav
         className="fixed right-0 bottom-0 left-0 z-30 grid grid-cols-4 border-t border-neutral-800 bg-black/95 text-white backdrop-blur md:hidden"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
@@ -244,8 +196,9 @@ export function App() {
               key={tab.id}
               type="button"
               onClick={() => enterWorkspace(tab.id)}
-              className={`relative flex min-h-[56px] flex-col items-center justify-center gap-1 text-[10px] font-semibold tracking-wider uppercase transition ${active ? 'text-[#B8FF00]' : 'text-neutral-400'
-                }`}
+              className={`relative flex min-h-[56px] flex-col items-center justify-center gap-1 text-[10px] font-semibold tracking-wider uppercase transition ${
+                active ? 'text-[#B8FF00]' : 'text-neutral-400'
+              }`}
             >
               {active && <span className="absolute top-0 right-4 left-4 h-0.5 bg-[#B8FF00]" />}
               <Icon className="h-4 w-4" />
