@@ -46,3 +46,7 @@ test_install/
 # Distribution
 dist/
 build/
+
+# Node / Vercel
+node_modules/
+.vercel
