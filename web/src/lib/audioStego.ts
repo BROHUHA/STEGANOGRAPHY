@@ -1,3 +1,4 @@
+
 /**
  * Client-side Audio Steganography (16-bit PCM WAV LSB).
  * - Decoding parses the RIFF/WAVE 'data' chunk directly (bit-exact, no resampling).

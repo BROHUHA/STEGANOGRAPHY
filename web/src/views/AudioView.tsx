@@ -5,6 +5,7 @@ import {
   Download,
   Eye,
   EyeOff,
+  FileUp,
   Lock,
   Music,
   Share2,
@@ -14,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { FilePreview } from '../components/FilePreview';
 import { GuideButton } from '../components/GuideModal';
 import {
   decodeAudioMessage,
@@ -22,15 +24,24 @@ import {
   type AudioInfo,
 } from '../lib/audioStego';
 import { getPasswordStrength, protectPayload, unprotectPayload } from '../lib/crypto';
+import {
+  serializeFilePayload,
+  tryParseFilePayload,
+  type DecodedFilePayload,
+} from '../lib/filePayload';
 import { shareAsDocument } from '../lib/shareFile';
 
 export function AudioView() {
   const inputRef = useRef<HTMLInputElement>(null);
+  const secretFileRef = useRef<HTMLInputElement>(null);
   const [mode, setMode] = useState<'encode' | 'decode'>('encode');
+  const [payloadType, setPayloadType] = useState<'file' | 'text'>('file');
   const [file, setFile] = useState<File | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [info, setInfo] = useState<AudioInfo | null>(null);
   const [message, setMessage] = useState('');
+  const [secretFile, setSecretFile] = useState<File | null>(null);
+  const [secretFileUrl, setSecretFileUrl] = useState<string | null>(null);
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -42,14 +53,17 @@ export function AudioView() {
     capacityUsed: number;
   } | null>(null);
   const [decodedText, setDecodedText] = useState<string | null>(null);
+  const [decodedFile, setDecodedFile] = useState<DecodedFilePayload | null>(null);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     return () => {
       if (audioUrl) URL.revokeObjectURL(audioUrl);
       if (encodedResult) URL.revokeObjectURL(encodedResult.url);
+      if (secretFileUrl) URL.revokeObjectURL(secretFileUrl);
+      if (decodedFile) URL.revokeObjectURL(decodedFile.url);
     };
-  }, [audioUrl, encodedResult]);
+  }, [audioUrl, encodedResult, secretFileUrl, decodedFile]);
 
   const handleSelectFile = async (selected: File) => {
     if (audioUrl) URL.revokeObjectURL(audioUrl);
@@ -80,14 +94,34 @@ export function AudioView() {
     setError(null);
   };
 
-  const estEncryptedLen = message ? Math.ceil(message.length * 1.78) + 124 : 0;
+  const maxFileBytes =
+    info && info.maxChars > 220
+      ? Math.floor((info.maxChars - 220) / (password ? 2.38 : 1.35))
+      : 0;
+  const formatSize = (bytes: number) =>
+    bytes >= 1024 * 1024
+      ? `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+      : `${(bytes / 1024).toFixed(1)} KB`;
+  const rawPayloadLen =
+    payloadType === 'text' ? message.length : secretFile ? Math.ceil(secretFile.size * 1.35) + 80 : 0;
+  const estEncryptedLen =
+    rawPayloadLen > 0
+      ? password
+        ? Math.ceil(rawPayloadLen * 1.78) + 124
+        : rawPayloadLen + 10
+      : 0;
   const capacityPct =
     info && info.maxChars > 0 ? Math.min(100, (estEncryptedLen / info.maxChars) * 100) : 0;
   const strength = getPasswordStrength(password);
 
   const handleEncode = async () => {
     if (!file) return setError('Please select an audio file first.');
-    if (!message.trim()) return setError('Please enter a secret message.');
+    if (payloadType === 'text' && !message.trim()) {
+      return setError('Please enter a secret message.');
+    }
+    if (payloadType === 'file' && !secretFile) {
+      return setError('Please select a file to hide.');
+    }
     if (password && password.length < 4) {
       return setError('Password must be at least 4 characters (or leave blank).');
     }
@@ -95,7 +129,9 @@ export function AudioView() {
     setLoading(true);
     setError(null);
     try {
-      const encrypted = await protectPayload(message, password);
+      const payload =
+        payloadType === 'text' ? message : await serializeFilePayload(secretFile!);
+      const encrypted = await protectPayload(payload, password);
       const res = await encodeAudioMessage(file, encrypted);
         if (!res.success || !res.url || !res.blob) {
           setError(res.error ?? 'Failed to encode audio.');
@@ -121,6 +157,8 @@ export function AudioView() {
       setLoading(true);
       setError(null);
       setDecodedText(null);
+      if (decodedFile) URL.revokeObjectURL(decodedFile.url);
+      setDecodedFile(null);
       try {
         const extracted = await decodeAudioMessage(file);
         if (!extracted.success || !extracted.message) {
@@ -128,7 +166,12 @@ export function AudioView() {
           return;
         }
         const plaintext = await unprotectPayload(extracted.message, password);
-        setDecodedText(plaintext);
+        const filePayload = tryParseFilePayload(plaintext);
+        if (filePayload) {
+          setDecodedFile(filePayload);
+        } else {
+          setDecodedText(plaintext);
+        }
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Incorrect password or corrupted audio.');
       } finally {
@@ -282,27 +325,92 @@ export function AudioView() {
           </div>
 
           {/* Right Column */}
-          <div className="space-y-5 lg:col-span-6">
+          <div className="min-w-0 space-y-5 lg:col-span-6">
             {mode === 'encode' && (
               <div className="rounded-2xl border border-neutral-800 bg-black p-5 text-white">
-                <div className="mb-2 flex items-center justify-between">
-                  <label className="font-mono text-[11px] font-medium tracking-widest text-neutral-400 uppercase">
-                    Secret Message
-                  </label>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex rounded-full border border-neutral-800 bg-neutral-950 p-0.5">
+                    {(['file', 'text'] as const).map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => {
+                          setPayloadType(t);
+                          setEncodedResult(null);
+                          setError(null);
+                        }}
+                        className={`rounded-full px-3 py-1 font-mono text-[10px] font-bold tracking-widest uppercase transition ${
+                          payloadType === t
+                            ? 'bg-[#B8FF00] text-black'
+                            : 'text-neutral-400 hover:text-white'
+                        }`}
+                      >
+                        {t === 'text' ? 'Secret Text' : 'Hide File'}
+                      </button>
+                    ))}
+                  </div>
                   <span className="font-mono text-[11px] text-[#B8FF00] tabular-nums">
-                    {message.length} chars{info ? ` • ${capacityPct.toFixed(2)}%` : ''}
+                    {payloadType === 'text'
+                      ? `${message.length} chars${info ? ` • ${capacityPct.toFixed(2)}%` : ''}`
+                      : secretFile
+                      ? `${formatSize(secretFile.size)}${maxFileBytes > 0 ? ` / ${formatSize(maxFileBytes)} (${capacityPct.toFixed(1)}%)` : ''}`
+                      : maxFileBytes > 0
+                      ? `Max ${formatSize(maxFileBytes)}`
+                      : 'No file'}
                   </span>
                 </div>
-                <textarea
-                  rows={4}
-                  value={message}
-                  onChange={(e) => {
-                    setMessage(e.target.value);
-                    setEncodedResult(null);
-                  }}
-                  placeholder="Enter confidential payload..."
-                  className="w-full resize-none rounded-xl border border-neutral-800 bg-neutral-950 p-3.5 text-sm text-white placeholder-neutral-500 outline-none transition focus:border-[#B8FF00]"
-                />
+
+                {payloadType === 'text' ? (
+                  <textarea
+                    rows={4}
+                    value={message}
+                    onChange={(e) => {
+                      setMessage(e.target.value);
+                      setEncodedResult(null);
+                    }}
+                    placeholder="Enter confidential payload..."
+                    className="w-full resize-none rounded-xl border border-neutral-800 bg-neutral-950 p-3.5 text-sm text-white placeholder-neutral-500 outline-none transition focus:border-[#B8FF00]"
+                  />
+                ) : (
+                  <div
+                    onClick={() => secretFileRef.current?.click()}
+                    className="flex min-h-[120px] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-neutral-700 bg-neutral-950 p-4 text-center transition hover:border-[#B8FF00]"
+                  >
+                    <input
+                      ref={secretFileRef}
+                      type="file"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0] ?? null;
+                        if (secretFileUrl) URL.revokeObjectURL(secretFileUrl);
+                        setSecretFile(f);
+                        setSecretFileUrl(f ? URL.createObjectURL(f) : null);
+                        setEncodedResult(null);
+                      }}
+                    />
+                    {secretFile && secretFileUrl ? (
+                      <FilePreview
+                        name={secretFile.name}
+                        type={secretFile.type}
+                        size={secretFile.size}
+                        url={secretFileUrl}
+                        blob={secretFile}
+                      />
+                    ) : (
+                      <>
+                        <FileUp className="h-6 w-6 text-[#B8FF00]" />
+                        <p className="max-w-full truncate text-xs font-medium text-white">
+                          Tap to select any file to hide (.txt, .pdf, .zip, image)
+                        </p>
+                        <p className="font-mono text-[10px] text-neutral-500">
+                          {maxFileBytes > 0
+                            ? `Max file size for this audio: ${formatSize(maxFileBytes)}`
+                            : 'Select an audio file to calculate max file size'}
+                        </p>
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 
@@ -410,6 +518,27 @@ export function AudioView() {
                   <Unlock className="h-4 w-4" />
                   {loading ? 'Extracting...' : 'Reveal Hidden Message'}
                 </button>
+
+                {decodedFile && (
+                  <div className="flex flex-col justify-between gap-3 rounded-2xl border border-neutral-800 bg-black p-4 text-white">
+                    <FilePreview
+                      name={decodedFile.name}
+                      type={decodedFile.type}
+                      size={decodedFile.size}
+                      url={decodedFile.url}
+                      blob={decodedFile.blob}
+                      tall
+                    />
+                    <a
+                      href={decodedFile.url}
+                      download={decodedFile.name}
+                      className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full bg-[#B8FF00] px-5 py-2 text-xs font-bold tracking-wider text-black uppercase transition hover:brightness-95"
+                    >
+                      <Download className="h-4 w-4" />
+                      Download Hidden File
+                    </a>
+                  </div>
+                )}
 
                 {decodedText !== null && (
                   <div className="rounded-2xl border border-neutral-800 bg-black p-5 text-white">
